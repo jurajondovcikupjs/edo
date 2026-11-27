@@ -3,6 +3,8 @@ package sk.upjs.edo;
 import com.mysql.cj.jdbc.MysqlDataSource;
 import org.springframework.jdbc.core.JdbcOperations;
 import org.springframework.jdbc.core.JdbcTemplate;
+import sk.upjs.edo.availability.MysqlUserAvailabilitySlotDao;
+import sk.upjs.edo.availability.UserAvailabilitySlotDao;
 import sk.upjs.edo.meeting.MeetingDao;
 import sk.upjs.edo.meeting.MysqlMeetingDao;
 import sk.upjs.edo.settings.MysqlSettingsDao;
@@ -16,6 +18,7 @@ public enum Factory {
     private UserDao userDao;
     private JdbcOperations jdbcOperations;
     private MeetingDao meetingDao;
+    private UserAvailabilitySlotDao userAvailabilitySlotDao;
 
     public JdbcOperations getJdbcOperations() {
         if (this.jdbcOperations != null) {
@@ -45,6 +48,13 @@ public enum Factory {
             meetingDao = new MysqlMeetingDao(getJdbcOperations());
         }
         return meetingDao;
+    }
+
+    public UserAvailabilitySlotDao getUserAvailabilitySlotDao() {
+        if (userAvailabilitySlotDao == null) {
+            userAvailabilitySlotDao = new MysqlUserAvailabilitySlotDao(getJdbcOperations());
+        }
+        return userAvailabilitySlotDao;
     }
 
     public SettingsDao getSettingsDao() {
