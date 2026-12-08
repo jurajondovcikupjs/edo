@@ -3,6 +3,8 @@ package sk.upjs.edo;
 import com.mysql.cj.jdbc.MysqlDataSource;
 import org.springframework.jdbc.core.JdbcOperations;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import sk.upjs.edo.availability.MysqlUserAvailabilitySlotDao;
 import sk.upjs.edo.availability.UserAvailabilitySlotDao;
 import sk.upjs.edo.meeting.MeetingDao;
@@ -11,6 +13,7 @@ import sk.upjs.edo.settings.MysqlSettingsDao;
 import sk.upjs.edo.settings.SettingsDao;
 import sk.upjs.edo.users.MysqlUserDao;
 import sk.upjs.edo.users.UserDao;
+import sk.upjs.edo.users.UserAuthenticationService;
 
 public enum Factory {
     INSTANCE;
@@ -19,6 +22,8 @@ public enum Factory {
     private JdbcOperations jdbcOperations;
     private MeetingDao meetingDao;
     private UserAvailabilitySlotDao userAvailabilitySlotDao;
+    private PasswordEncoder passwordEncoder;
+    private UserAuthenticationService userAuthenticationService;
 
     public JdbcOperations getJdbcOperations() {
         if (this.jdbcOperations != null) {
@@ -41,6 +46,20 @@ public enum Factory {
         }
 
         return userDao;
+    }
+
+    public PasswordEncoder getPasswordEncoder() {
+        if (passwordEncoder == null) {
+            passwordEncoder = new BCryptPasswordEncoder();
+        }
+        return passwordEncoder;
+    }
+
+    public UserAuthenticationService getUserAuthenticationService() {
+        if (userAuthenticationService == null) {
+            userAuthenticationService = new UserAuthenticationService(getUserDao(), getPasswordEncoder());
+        }
+        return userAuthenticationService;
     }
 
     public MeetingDao getMeetingDao() {

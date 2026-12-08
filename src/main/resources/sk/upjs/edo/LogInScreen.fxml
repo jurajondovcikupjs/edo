@@ -8,6 +8,7 @@
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
+<?import javafx.scene.text.Text?>
 
 <VBox alignment="CENTER" prefHeight="400.0" prefWidth="350.0" spacing="15.0" style="-fx-background-color: #f4f4f9; -fx-padding: 30;" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="sk.upjs.edo.controllers.LoginController">
 
@@ -21,8 +22,8 @@
     </Label>
 
     <VBox spacing="5.0">
-        <Label text="Používateľské meno / Email:" textFill="#555555" />
-        <TextField fx:id="usernameField" promptText="Zadajte meno alebo email" style="-fx-pref-height: 35; -fx-background-radius: 5;" />
+        <Label text="Email:" textFill="#555555" />
+        <TextField fx:id="usernameField" promptText="Zadajte e-mail" style="-fx-pref-height: 35; -fx-background-radius: 5;" />
     </VBox>
 
     <VBox spacing="5.0">
@@ -34,5 +35,6 @@
 
     <Button fx:id="loginButton" maxWidth="Infinity" onAction="#handleLoginAction" style="-fx-background-color: #007bff; -fx-text-fill: white; -fx-font-weight: bold; -fx-pref-height: 40; -fx-background-radius: 5; -fx-cursor: hand;" text="Prihlásiť sa" />
     <Button fx:id="createAccountButton" maxWidth="Infinity" onAction="#createAccountButtonOnAction" style="-fx-background-color: #ffffff; -fx-text-fill: #007bff; -fx-font-weight: bold; -fx-pref-height: 40; -fx-background-radius: 5; -fx-cursor: hand;" text="Vytvoriť účet" />
+    <Text fx:id="infoText" strokeType="OUTSIDE" strokeWidth="0.0" />
 
 </VBox>

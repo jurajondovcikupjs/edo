@@ -2,6 +2,7 @@ package sk.upjs.edo.users;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.Authentication;
 import sk.upjs.edo.exceptions.BadRequestException;
 import sk.upjs.edo.Factory;
 import sk.upjs.edo.exceptions.NotFoundException;
@@ -12,6 +13,8 @@ import java.util.List;
 public class UserRestController {
 
     private final UserDao userDao = Factory.INSTANCE.getUserDao();
+    private final UserAuthenticationService authenticationService =
+            Factory.INSTANCE.getUserAuthenticationService();
 
     @GetMapping("/users/find-all")
     public List<User> findAll() {
@@ -28,10 +31,18 @@ public class UserRestController {
         return userDao.findByEmail(email);
     }
 
-    @PostMapping("/users/create")
+    @PostMapping({"/users/register", "/users/create"})
     @ResponseStatus(HttpStatus.CREATED)
-    public User create(@RequestBody User user) throws NotFoundException, BadRequestException {
-        return userDao.create(user);
+    public User register(@RequestBody UserRegistrationRequest request) throws NotFoundException, BadRequestException {
+        if (request == null) {
+            throw new BadRequestException("Registration details are required");
+        }
+        return authenticationService.register(request.name(), request.email(), request.password());
+    }
+
+    @PostMapping("/users/login")
+    public User login(Authentication authentication) throws NotFoundException {
+        return userDao.findByEmail(authentication.getName());
     }
 
     @PutMapping("/users/update")

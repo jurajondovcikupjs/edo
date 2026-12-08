@@ -5,9 +5,11 @@ import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Text;
 import sk.upjs.edo.EdoApp;
 import sk.upjs.edo.Factory;
-import sk.upjs.edo.users.UserDao;
+import sk.upjs.edo.users.UserAuthenticationService;
 
 public class LoginController {
 
@@ -23,19 +25,46 @@ public class LoginController {
     @FXML
     private Button createAccountButton;
 
-    private final UserDao userDao = Factory.INSTANCE.getUserDao();
+    @FXML
+    private Text infoText;
+
+    private final UserAuthenticationService authenticationService =
+            Factory.INSTANCE.getUserAuthenticationService();
 
     @FXML
     private void handleLoginAction() {
         String username = usernameField.getText();
         String password = passwordField.getText();
 
-        // Check if the user exists and the password is correct
-        if (userDao.authenticate(username, password)) {
-            System.out.println("Prihlásenie úspešné");
-            System.out.println("Prihlásený používateľ: " + username);
-        } else {
-            System.out.println("Prihlásenie zlyhalo");
+        try {
+            if (!authenticationService.authenticate(username, password)) {
+                infoText.setText("Nesprávny e-mail alebo heslo");
+                infoText.setFill(Color.RED);
+                return;
+            }
+        } catch (RuntimeException e) {
+            infoText.setText("Nepodarilo sa pripojiť k databáze");
+            infoText.setFill(Color.RED);
+            return;
+        }
+
+        openHomeScreen();
+    }
+
+    private void openHomeScreen() {
+        try {
+            var loader = new javafx.fxml.FXMLLoader(getClass().getResource("/sk/upjs/edo/HomeScreen.fxml"));
+            var rootPane = loader.load();
+            var homeStage = new javafx.stage.Stage();
+            homeStage.setTitle("Domov");
+            homeStage.setScene(new javafx.scene.Scene((Parent) rootPane));
+            EdoApp.applyWindowIcon(homeStage);
+            homeStage.show();
+
+            ((javafx.stage.Stage) loginButton.getScene().getWindow()).close();
+        } catch (java.io.IOException e) {
+            infoText.setText("Nepodarilo sa otvoriť domovskú obrazovku");
+            infoText.setFill(Color.RED);
         }
     }
 

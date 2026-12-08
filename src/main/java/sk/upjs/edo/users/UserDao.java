@@ -7,7 +7,7 @@ import java.util.List;
 
 public interface UserDao {
 
-    User create(User user) throws NotFoundException, BadRequestException;
+    User create(User user, String encodedPassword) throws NotFoundException, BadRequestException;
 
     User update(User user) throws BadRequestException, NotFoundException;
 
@@ -15,11 +15,14 @@ public interface UserDao {
 
     User findByEmail(String email) throws NotFoundException;
 
+    UserCredentials findCredentialsByEmail(String email) throws NotFoundException;
+
+    void updatePasswordHash(String email, String encodedPassword);
+
     List<User> findAll();
 
     void deactivate(Long id);
 
     User reactivate(Long id) throws NotFoundException;
 
-    boolean authenticate(String username, String password);
 }

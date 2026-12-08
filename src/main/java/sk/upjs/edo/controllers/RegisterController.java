@@ -9,8 +9,7 @@ import javafx.scene.text.Text;
 import sk.upjs.edo.Factory;
 import sk.upjs.edo.settings.Settings;
 import sk.upjs.edo.settings.SettingsDao;
-import sk.upjs.edo.users.User;
-import sk.upjs.edo.users.UserDao;
+import sk.upjs.edo.users.UserAuthenticationService;
 
 public class RegisterController {
 
@@ -32,7 +31,8 @@ public class RegisterController {
     @FXML
     private Text infoText;
 
-    private final UserDao userDao = Factory.INSTANCE.getUserDao();
+    private final UserAuthenticationService authenticationService =
+            Factory.INSTANCE.getUserAuthenticationService();
     private final SettingsDao settingsDao = Factory.INSTANCE.getSettingsDao();
 
     @FXML
@@ -42,40 +42,28 @@ public class RegisterController {
         String password = passwordField.getText();
         String confirmPassword = confirmPasswordField.getText();
 
-        if (name.isEmpty() || email.isEmpty() || password.isEmpty()) {
+        if (name == null || name.isBlank() || email == null || email.isBlank() || password == null || password.isEmpty()) {
             infoText.setText("Všetky polia sú povinné!");
             infoText.setFill(Color.RED);
-            System.out.println("Všetky polia sú povinné!");
             return;
         }
 
         if (!password.equals(confirmPassword)) {
             infoText.setText("Heslá sa nezhodujú!");
             infoText.setFill(Color.RED);
-            System.out.println("Heslá sa nezhodujú!");
             return;
         }
 
-        if (verifyEmailFormat(email)) {
-            infoText.setText("Neplatný formát e-mailu!");
-            infoText.setFill(Color.RED);
-            return;
-        }
-
-        // register user logic
         try {
-            User newUser = new User(null, name, email, password, java.time.LocalDate.now(), true);
-            User createdUser = userDao.create(newUser);
+            var createdUser = authenticationService.register(name, email, password);
             settingsDao.initialize(createdUser.user_id(),
                     new Settings(createdUser.user_id(), "sk", "light", "blue", true));
 
             infoText.setText("Registrácia úspešná!");
             infoText.setFill(Color.GREEN);
-            System.out.println("Vytvorený používateľ: " + createdUser);
         } catch (Exception e) {
-            infoText.setText("Registrácia zlyhala: " + e.getMessage());
+            infoText.setText("Registrácia zlyhala. Skontrolujte údaje a skúste znova.");
             infoText.setFill(Color.RED);
-            e.printStackTrace();
         }
     }
 
@@ -85,13 +73,4 @@ public class RegisterController {
         System.out.println("Prechod na prihlásenie");
     }
 
-    private boolean verifyEmailFormat(String email) {
-        if (email.matches("^[A-Za-z0-9+_.-]+@(.+)$")) {
-            infoText.setText("Neplatný formát e-mailu!");
-            infoText.setFill(Color.RED);
-            System.out.println("Neplatný formát e-mailu: " + email);
-            return false;
-        }
-        return true;
-    }
 }

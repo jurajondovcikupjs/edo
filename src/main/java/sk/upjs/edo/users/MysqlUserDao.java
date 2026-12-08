@@ -24,9 +24,12 @@ public class MysqlUserDao implements UserDao {
     }
 
     @Override
-    public User create(User user) throws NotFoundException, BadRequestException {
+    public User create(User user, String encodedPassword) throws NotFoundException, BadRequestException {
         if (user == null) {
             throw new BadRequestException("User cannot be null");
+        }
+        if (encodedPassword == null || encodedPassword.isBlank()) {
+            throw new BadRequestException("Encoded password cannot be blank");
         }
 
         if (user.user_id() != null && !user.user_id().equals(0L)) {
@@ -46,7 +49,7 @@ public class MysqlUserDao implements UserDao {
             var ps = conn.prepareStatement(query, Statement.RETURN_GENERATED_KEYS);
             ps.setString(1, user.name());
             ps.setString(2, user.email());
-            ps.setString(3, user.passwordHash());
+            ps.setString(3, encodedPassword);
             ps.setDate(4, Date.valueOf(user.createdAt()));
             ps.setBoolean(5, user.active());
             return ps;
@@ -78,7 +81,6 @@ public class MysqlUserDao implements UserDao {
                 UPDATE users
                  SET name = ?,
                      email = ?,
-                     password_hash = ?,
                      created_at = ?,
                      active = ?
                  WHERE user_id = ?
@@ -87,7 +89,6 @@ public class MysqlUserDao implements UserDao {
                 query,
                 user.name(),
                 user.email(),
-                user.passwordHash(),
                 Date.valueOf(user.createdAt()),
                 true,
                 user.user_id()
@@ -99,7 +100,7 @@ public class MysqlUserDao implements UserDao {
     @Override
     public User findById(Long user_id) throws NotFoundException {
         var query = """
-                SELECT user_id, name, email, password_hash, created_at, active
+                SELECT user_id, name, email, created_at, active
                  FROM users\s
                  WHERE user_id = ?\s
                \s""";
@@ -117,7 +118,7 @@ public class MysqlUserDao implements UserDao {
     @Override
     public User findByEmail(String email) throws NotFoundException {
         var query = """
-                SELECT user_id, name, email, password_hash, created_at, active
+                SELECT user_id, name, email, created_at, active
                  FROM users\s
                  WHERE email = ?\s
                \s""";
@@ -133,9 +134,33 @@ public class MysqlUserDao implements UserDao {
     }
 
     @Override
+    public UserCredentials findCredentialsByEmail(String email) throws NotFoundException {
+        var query = """
+                SELECT email, password_hash, active
+                 FROM users
+                 WHERE email = ?
+                """;
+        try {
+            return this.jdbcOperations.queryForObject(query,
+                    (rs, rowNum) -> new UserCredentials(
+                            rs.getString("email"),
+                            rs.getString("password_hash"),
+                            rs.getBoolean("active")
+                    ), email);
+        } catch (IncorrectResultSizeDataAccessException e) {
+            throw new NotFoundException("User with email %s not found".formatted(email));
+        }
+    }
+
+    @Override
+    public void updatePasswordHash(String email, String encodedPassword) {
+        this.jdbcOperations.update("UPDATE users SET password_hash = ? WHERE email = ?", encodedPassword, email);
+    }
+
+    @Override
     public List<User> findAll() {
         var query = """
-                SELECT user_id, name, email, password_hash, created_at, active
+                SELECT user_id, name, email, created_at, active
                  FROM users\s
                \s""";
 
@@ -153,14 +178,5 @@ public class MysqlUserDao implements UserDao {
         return findById(user_id);
     }
 
-    @Override
-    public boolean authenticate(String username, String password) {
-        try {
-            User user = findByEmail(username);
-            return user.passwordHash().equals(password);
-        } catch (NotFoundException e) {
-            return false;
-        }
-    }
 }
 

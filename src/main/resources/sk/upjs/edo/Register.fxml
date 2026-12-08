@@ -36,7 +36,7 @@
     <!-- Heslo -->
     <VBox spacing="4.0">
         <Label text="Heslo:" textFill="#555555" />
-        <PasswordField fx:id="passwordField" promptText="Vytvorte si heslo" style="-fx-pref-height: 35; -fx-background-radius: 5;" />
+        <PasswordField fx:id="passwordField" promptText="Aspoň 8 znakov" style="-fx-pref-height: 35; -fx-background-radius: 5;" />
     </VBox>
 
     <!-- Potvrdenie hesla -->
