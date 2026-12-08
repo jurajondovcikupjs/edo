@@ -1,0 +1,115 @@
+.theme-light {
+    -fx-background-color: #f4f4f9;
+    -fx-base: #f4f4f9;
+    -fx-background: #f4f4f9;
+    -fx-control-inner-background: #ffffff;
+    -fx-control-inner-background-alt: #f5f6fa;
+}
+
+.theme-dark {
+    -fx-background-color: #20242b;
+    -fx-base: #343a40;
+    -fx-background: #20242b;
+    -fx-control-inner-background: #2b3038;
+    -fx-control-inner-background-alt: #343a40;
+}
+
+.theme-system {
+    -fx-background-color: -fx-background;
+}
+
+.theme-light .label {
+    -fx-text-fill: #263238;
+}
+
+.theme-light .text {
+    -fx-fill: #263238;
+}
+
+.theme-dark .label {
+    -fx-text-fill: #edf2f7;
+}
+
+.theme-dark .text {
+    -fx-fill: #edf2f7;
+}
+
+.theme-light .secondary-label {
+    -fx-text-fill: #777777;
+}
+
+.theme-dark .secondary-label {
+    -fx-text-fill: #b0bec5;
+}
+
+.theme-dark .text-field,
+.theme-dark .password-field,
+.theme-dark .combo-box,
+.theme-dark .choice-box {
+    -fx-text-fill: #edf2f7;
+}
+
+.theme-light .status-label {
+    -fx-text-fill: #c62828;
+}
+
+.theme-dark .status-label {
+    -fx-text-fill: #ff8a80;
+}
+
+.button.primary {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 5;
+    -fx-cursor: hand;
+}
+
+.theme-light .button.secondary {
+    -fx-background-color: #e0e0e0;
+    -fx-text-fill: #333333;
+    -fx-background-radius: 5;
+    -fx-cursor: hand;
+}
+
+.theme-dark .button.secondary {
+    -fx-background-color: #49515b;
+    -fx-text-fill: #ffffff;
+    -fx-background-radius: 5;
+    -fx-cursor: hand;
+}
+
+.accent-blue {
+    -fx-accent: #007bff;
+    -fx-focus-color: #007bff;
+}
+
+.accent-green {
+    -fx-accent: #2e9d50;
+    -fx-focus-color: #2e9d50;
+}
+
+.accent-red {
+    -fx-accent: #d64545;
+    -fx-focus-color: #d64545;
+}
+
+.accent-purple {
+    -fx-accent: #805ad5;
+    -fx-focus-color: #805ad5;
+}
+
+.accent-blue .button.primary {
+    -fx-background-color: #007bff;
+}
+
+.accent-green .button.primary {
+    -fx-background-color: #2e9d50;
+}
+
+.accent-red .button.primary {
+    -fx-background-color: #d64545;
+}
+
+.accent-purple .button.primary {
+    -fx-background-color: #805ad5;
+}

@@ -9,6 +9,8 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import sk.upjs.edo.EdoApp;
 import sk.upjs.edo.Factory;
+import sk.upjs.edo.exceptions.NotFoundException;
+import sk.upjs.edo.users.User;
 import sk.upjs.edo.users.UserAuthenticationService;
 
 public class LoginController {
@@ -35,6 +37,7 @@ public class LoginController {
     private void handleLoginAction() {
         String username = usernameField.getText();
         String password = passwordField.getText();
+        User user;
 
         try {
             if (!authenticationService.authenticate(username, password)) {
@@ -42,22 +45,25 @@ public class LoginController {
                 infoText.setFill(Color.RED);
                 return;
             }
-        } catch (RuntimeException e) {
+            user = Factory.INSTANCE.getUserDao().findByEmail(username);
+        } catch (RuntimeException | NotFoundException e) {
             infoText.setText("Nepodarilo sa pripojiť k databáze");
             infoText.setFill(Color.RED);
             return;
         }
 
-        openHomeScreen();
+        openHomeScreen(user);
     }
 
-    private void openHomeScreen() {
+    private void openHomeScreen(User user) {
         try {
             var loader = new javafx.fxml.FXMLLoader(getClass().getResource("/sk/upjs/edo/HomeScreen.fxml"));
             var rootPane = loader.load();
+            HomeScreenController controller = loader.getController();
+            controller.setUser(user);
             var homeStage = new javafx.stage.Stage();
-            homeStage.setTitle("Domov");
             homeStage.setScene(new javafx.scene.Scene((Parent) rootPane));
+            controller.applyPreferences();
             EdoApp.applyWindowIcon(homeStage);
             homeStage.show();
 
