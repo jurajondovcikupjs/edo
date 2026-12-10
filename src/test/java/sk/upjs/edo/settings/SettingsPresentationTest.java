@@ -3,6 +3,7 @@ package sk.upjs.edo.settings;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SettingsPresentationTest {
 
@@ -23,5 +24,15 @@ class SettingsPresentationTest {
         assertEquals("theme-light", SettingsPresentation.themeStyleClass("unknown"));
         assertEquals("accent-blue", SettingsPresentation.accentStyleClass("unknown"));
         assertEquals("Domov", SettingsPresentation.text("unknown", "home.title"));
+    }
+
+    @Test
+    void resolvesSystemThemeToConcreteAppearance() {
+        assertEquals("dark", SettingsPresentation.resolveAppliedThemeCode("dark"));
+        assertEquals("light", SettingsPresentation.resolveAppliedThemeCode("light"));
+
+        String resolved = SettingsPresentation.resolveAppliedThemeCode("system");
+        assertTrue("light".equals(resolved) || "dark".equals(resolved));
+        assertEquals("theme-" + resolved, SettingsPresentation.themeStyleClass("system"));
     }
 }

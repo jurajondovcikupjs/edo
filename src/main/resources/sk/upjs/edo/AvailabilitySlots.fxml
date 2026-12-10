@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<VBox prefHeight="560.0" prefWidth="820.0" spacing="12.0" style="-fx-padding: 20;" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="sk.upjs.edo.availability.AvailabilitySlotsController">
+
+    <Label fx:id="titleLabel" text="Dostupnosť">
+        <font>
+            <Font name="System Bold" size="20.0" />
+        </font>
+    </Label>
+
+    <Label fx:id="hintLabel" text="Importujte .ics kalendár..." wrapText="true" />
+
+    <HBox alignment="CENTER_LEFT" spacing="10.0">
+        <Label text="Od:" />
+        <DatePicker fx:id="windowStartPicker" />
+        <Label text="Do:" />
+        <DatePicker fx:id="windowEndPicker" />
+        <Region HBox.hgrow="ALWAYS" />
+        <Button fx:id="importButton" onAction="#handleImportIcs" text="Importovať .ics" />
+    </HBox>
+
+    <ScrollPane fx:id="calendarScroll" fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+        <content>
+            <GridPane fx:id="calendarGrid" hgap="6.0" vgap="6.0" />
+        </content>
+    </ScrollPane>
+
+    <HBox alignment="CENTER_LEFT" spacing="10.0">
+        <Button fx:id="addSlotButton" onAction="#handleAddSlot" text="Pridať slot" />
+        <Button fx:id="editSlotButton" onAction="#handleEditSlot" text="Upraviť" />
+        <Button fx:id="removeSlotButton" onAction="#handleRemoveSlot" text="Odstrániť" />
+        <Label fx:id="statusLabel" maxWidth="420.0" wrapText="true" HBox.hgrow="ALWAYS" />
+        <Region HBox.hgrow="ALWAYS" />
+    </HBox>
+
+    <HBox alignment="CENTER_RIGHT" spacing="10.0">
+        <padding>
+            <Insets top="6.0" />
+        </padding>
+        <Button fx:id="cancelButton" onAction="#handleCancel" text="Zrušiť" />
+        <Button fx:id="confirmButton" onAction="#handleConfirm" text="Potvrdiť" />
+    </HBox>
+
+</VBox>

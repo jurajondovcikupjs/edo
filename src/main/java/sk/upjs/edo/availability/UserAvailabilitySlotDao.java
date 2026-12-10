@@ -15,5 +15,7 @@ public interface UserAvailabilitySlotDao {
 
     List<UserAvailabilitySlot> findAll();
 
+    List<UserAvailabilitySlot> findByUserId(Long userId);
+
     int deleteById(Long id) throws NotFoundException;
 }

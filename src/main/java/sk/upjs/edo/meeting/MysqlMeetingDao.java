@@ -42,13 +42,13 @@ public class MysqlMeetingDao implements MeetingDao {
 
         this.jdbcOperations.update(conn -> {
             var ps = conn.prepareStatement(query, Statement.RETURN_GENERATED_KEYS);
-            ps.setLong(1, meeting.meeting_id() != null ? meeting.meeting_id() : 0L);
+            ps.setNull(1, java.sql.Types.BIGINT);
             ps.setString(2, meeting.title());
             ps.setInt(3, meeting.duration_minutes());
-            ps.setDate(4, Date.valueOf(meeting.search_window_start()));
-            ps.setDate(5, Date.valueOf(meeting.search_window_end()));
+            ps.setTimestamp(4, java.sql.Timestamp.valueOf(meeting.search_window_start().atStartOfDay()));
+            ps.setTimestamp(5, java.sql.Timestamp.valueOf(meeting.search_window_end().atTime(23, 59)));
             ps.setLong(6, meeting.created_by());
-            ps.setDate(7, Date.valueOf(meeting.created_at()));
+            ps.setTimestamp(7, java.sql.Timestamp.valueOf(meeting.created_at().atStartOfDay()));
             return ps;
         }, keyHolder);
 

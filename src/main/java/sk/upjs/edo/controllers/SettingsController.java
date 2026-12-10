@@ -150,7 +150,7 @@ public class SettingsController {
     }
 
     private void initializeDefaults() {
-        Settings defaults = new Settings(user.user_id(), "sk", "light", "blue", true);
+        Settings defaults = new Settings(user.user_id(), "sk", "system", "blue", true);
         try {
             settingsDao.initialize(user.user_id(), defaults);
             showSettings(defaults);

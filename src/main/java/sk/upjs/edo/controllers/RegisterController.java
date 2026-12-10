@@ -57,7 +57,7 @@ public class RegisterController {
         try {
             var createdUser = authenticationService.register(name, email, password);
             settingsDao.initialize(createdUser.user_id(),
-                    new Settings(createdUser.user_id(), "sk", "light", "blue", true));
+                    new Settings(createdUser.user_id(), "sk", "system", "blue", true));
 
             infoText.setText("Registrácia úspešná!");
             infoText.setFill(Color.GREEN);

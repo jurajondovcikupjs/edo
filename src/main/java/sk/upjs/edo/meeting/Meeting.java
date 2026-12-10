@@ -34,11 +34,11 @@ public record Meeting(
         return new Meeting(
                 id,
                 rs.getString(prefix + "title"),
-                rs.getInt(prefix + "duration"),
-                rs.getDate(prefix + "search_window_start").toLocalDate(),
-                rs.getDate(prefix + "search_window_end").toLocalDate(),
+                rs.getInt(prefix + "duration_minutes"),
+                rs.getTimestamp(prefix + "search_window_start").toLocalDateTime().toLocalDate(),
+                rs.getTimestamp(prefix + "search_window_end").toLocalDateTime().toLocalDate(),
                 rs.getInt(prefix + "created_by"),
-                rs.getDate(prefix + "created_at").toLocalDate()
+                rs.getTimestamp(prefix + "created_at").toLocalDateTime().toLocalDate()
         );
     }
 

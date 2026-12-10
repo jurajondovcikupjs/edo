@@ -113,6 +113,17 @@ public class MysqlUserAvailabilitySlotDao implements UserAvailabilitySlotDao {
     }
 
     @Override
+    public List<UserAvailabilitySlot> findByUserId(Long userId) {
+        var query = """
+                SELECT slot_id, user_id, meeting_id, start_time, end_time, priority, source
+                 FROM user_availability_slots
+                 WHERE user_id = ?
+                 ORDER BY start_time
+               """;
+        return this.jdbcOperations.query(query, rowMapper, userId);
+    }
+
+    @Override
     public int deleteById(Long id) throws NotFoundException {
         var query = """
                 DELETE FROM user_availability_slots

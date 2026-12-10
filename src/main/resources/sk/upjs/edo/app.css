@@ -34,6 +34,14 @@
     -fx-fill: #edf2f7;
 }
 
+.theme-light .ikonli-font-icon {
+    -fx-icon-color: #263238;
+}
+
+.theme-dark .ikonli-font-icon {
+    -fx-icon-color: #edf2f7;
+}
+
 .theme-light .secondary-label {
     -fx-text-fill: #777777;
 }
@@ -55,6 +63,72 @@
 
 .theme-dark .status-label {
     -fx-text-fill: #ff8a80;
+}
+
+.theme-light .status-label-error {
+    -fx-text-fill: #c62828;
+}
+
+.theme-dark .status-label-error {
+    -fx-text-fill: #ff8a80;
+}
+
+.theme-light .status-label-success {
+    -fx-text-fill: #2e7d32;
+}
+
+.theme-dark .status-label-success {
+    -fx-text-fill: #81c784;
+}
+
+.theme-light.dialog-pane {
+    -fx-background-color: #f4f4f9;
+}
+
+.theme-dark.dialog-pane {
+    -fx-background-color: #20242b;
+}
+
+.availability-calendar-day {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #d7dee5;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+}
+
+.theme-dark .availability-calendar-day {
+    -fx-background-color: #2b3038;
+    -fx-border-color: #49515b;
+}
+
+.availability-calendar-slot {
+    -fx-background-color: #e8f5e9;
+    -fx-text-fill: #1b5e20;
+    -fx-padding: 5;
+    -fx-background-radius: 4;
+}
+
+.availability-calendar-slot-selected {
+    -fx-border-color: #1565c0;
+    -fx-border-width: 2;
+    -fx-border-radius: 4;
+}
+
+.theme-dark .availability-calendar-slot {
+    -fx-background-color: #23432b;
+    -fx-text-fill: #b9f6ca;
+}
+
+.theme-dark .availability-calendar-slot-selected {
+    -fx-border-color: #90caf9;
+}
+
+.availability-calendar-empty {
+    -fx-text-fill: #777777;
+}
+
+.theme-dark .availability-calendar-empty {
+    -fx-text-fill: #b0bec5;
 }
 
 .button.primary {
