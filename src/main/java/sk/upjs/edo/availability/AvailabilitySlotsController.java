@@ -95,6 +95,7 @@ public class AvailabilitySlotsController {
     private final ObservableList<AvailabilityDraft> slots = FXCollections.observableArrayList();
     private AvailabilityDraft selectedSlot;
     private User user;
+    private User createdBy;
     private String languageCode = "sk";
     private Consumer<List<AvailabilityDraft>> onConfirmed;
     private Path importedIcsFile;
@@ -122,6 +123,12 @@ public class AvailabilitySlotsController {
 
     public void setUser(User user) {
         this.user = user;
+        this.createdBy = user;
+    }
+
+    public void setUser(User user, User createdBy) {
+        this.user = user;
+        this.createdBy = createdBy;
     }
 
     public void setLanguageCode(String languageCode) {
@@ -135,7 +142,9 @@ public class AvailabilitySlotsController {
     }
 
     private void applyTexts() {
-        titleLabel.setText(SettingsPresentation.text(languageCode, "availability.title"));
+        titleLabel.setText(user != null && user.groupAccount()
+                ? SettingsPresentation.text(languageCode, "availability.groupTitle").formatted(user.name())
+                : SettingsPresentation.text(languageCode, "availability.title"));
         hintLabel.setText(SettingsPresentation.text(languageCode, "availability.hint"));
         importButton.setText(SettingsPresentation.text(languageCode, "availability.import"));
         addSlotButton.setText(SettingsPresentation.text(languageCode, "availability.add"));
@@ -404,7 +413,7 @@ public class AvailabilitySlotsController {
 
     @FXML
     private void handleConfirm() {
-        if (user == null) {
+        if (user == null || createdBy == null) {
             showStatus(SettingsPresentation.text(languageCode, "settings.noUser"), true);
             return;
         }
@@ -430,7 +439,7 @@ public class AvailabilitySlotsController {
             LocalDate startDate = windowStartPicker.getValue();
             LocalDate endDate = windowEndPicker.getValue();
             Meeting meeting = new Meeting(null, "Availability " + startDate + " - " + endDate,
-                    60, startDate, endDate, user.user_id().intValue(), LocalDate.now());
+                    60, startDate, endDate, createdBy.user_id().intValue(), LocalDate.now());
             Meeting created = meetingDao.create(meeting);
 
             for (AvailabilityDraft draft : cleaned) {

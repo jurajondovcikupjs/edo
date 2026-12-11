@@ -15,6 +15,8 @@ public interface UserDao {
 
     User findByEmail(String email) throws NotFoundException;
 
+    List<User> searchByUsername(String username, Long excludedUserId);
+
     UserCredentials findCredentialsByEmail(String email) throws NotFoundException;
 
     void updatePasswordHash(String email, String encodedPassword);

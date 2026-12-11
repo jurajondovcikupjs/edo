@@ -41,12 +41,40 @@ INSERT IGNORE INTO `enum_accent_colors` (`code`, `hex_value`) VALUES
 
 CREATE TABLE IF NOT EXISTS `users` (
                                        `user_id` BIGINT AUTO_INCREMENT UNIQUE,
+                                       `username` VARCHAR(30) NOT NULL UNIQUE,
                                        `name` VARCHAR(100) NOT NULL,
-                                       `email` VARCHAR(255) NOT NULL UNIQUE,
-                                       `password_hash` VARCHAR(128) NOT NULL,
+                                       `email` VARCHAR(255) NULL UNIQUE,
+                                       `password_hash` VARCHAR(128) NULL,
                                        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                                        `active` BOOLEAN NOT NULL DEFAULT true,
+                                       `is_group` BOOLEAN NOT NULL DEFAULT false,
                                        PRIMARY KEY(`user_id`)
+);
+
+
+CREATE TABLE IF NOT EXISTS `user_friends` (
+                                             `user_id` BIGINT NOT NULL,
+                                             `friend_user_id` BIGINT NOT NULL,
+                                             `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                                             PRIMARY KEY (`user_id`, `friend_user_id`),
+                                             CONSTRAINT `chk_user_friends_order` CHECK (`user_id` < `friend_user_id`),
+                                             CONSTRAINT `fk_user_friends_user` FOREIGN KEY (`user_id`)
+                                                 REFERENCES `users`(`user_id`) ON DELETE CASCADE,
+                                             CONSTRAINT `fk_user_friends_friend` FOREIGN KEY (`friend_user_id`)
+                                                 REFERENCES `users`(`user_id`) ON DELETE CASCADE
+);
+
+
+CREATE TABLE IF NOT EXISTS `group_members` (
+                                             `group_user_id` BIGINT NOT NULL,
+                                             `member_user_id` BIGINT NOT NULL,
+                                             `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                                             PRIMARY KEY (`group_user_id`, `member_user_id`),
+                                             CONSTRAINT `chk_group_members_distinct` CHECK (`group_user_id` <> `member_user_id`),
+                                             CONSTRAINT `fk_group_members_group` FOREIGN KEY (`group_user_id`)
+                                                 REFERENCES `users`(`user_id`) ON DELETE CASCADE,
+                                             CONSTRAINT `fk_group_members_member` FOREIGN KEY (`member_user_id`)
+                                                 REFERENCES `users`(`user_id`) ON DELETE CASCADE
 );
 
 

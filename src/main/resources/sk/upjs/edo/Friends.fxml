@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<VBox alignment="TOP_LEFT" prefHeight="560.0" prefWidth="520.0" spacing="12.0" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="sk.upjs.edo.controllers.FriendsController">
+    <padding>
+        <Insets bottom="20.0" left="24.0" right="24.0" top="20.0" />
+    </padding>
+    <Label fx:id="titleLabel">
+        <font>
+            <Font name="System Bold" size="20.0" />
+        </font>
+    </Label>
+    <Label fx:id="usernameLabel" />
+    <Button fx:id="createGroupButton" onAction="#handleCreateGroup" />
+    <HBox alignment="CENTER_LEFT" spacing="8.0">
+        <TextField fx:id="usernameSearchField" HBox.hgrow="ALWAYS" onAction="#handleSearch" />
+        <Button fx:id="searchButton" onAction="#handleSearch" />
+    </HBox>
+    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+        <content>
+            <VBox spacing="12.0">
+                <VBox spacing="6.0">
+                    <Label fx:id="friendsHeadingLabel">
+                        <font>
+                            <Font name="System Bold" size="14.0" />
+                        </font>
+                    </Label>
+                    <VBox fx:id="friendsContainer" spacing="6.0" />
+                </VBox>
+                <VBox spacing="6.0">
+                    <Label fx:id="groupsHeadingLabel">
+                        <font>
+                            <Font name="System Bold" size="14.0" />
+                        </font>
+                    </Label>
+                    <VBox fx:id="groupsContainer" spacing="6.0" />
+                </VBox>
+                <VBox spacing="6.0">
+                    <Label fx:id="resultsHeadingLabel">
+                        <font>
+                            <Font name="System Bold" size="14.0" />
+                        </font>
+                    </Label>
+                    <VBox fx:id="searchResultsContainer" spacing="6.0" />
+                </VBox>
+            </VBox>
+        </content>
+    </ScrollPane>
+    <Label fx:id="statusLabel" wrapText="true" />
+</VBox>

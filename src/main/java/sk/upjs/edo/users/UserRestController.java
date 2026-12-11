@@ -37,7 +37,8 @@ public class UserRestController {
         if (request == null) {
             throw new BadRequestException("Registration details are required");
         }
-        return authenticationService.register(request.name(), request.email(), request.password());
+        return authenticationService.register(
+                request.name(), request.username(), request.email(), request.password());
     }
 
     @PostMapping("/users/login")

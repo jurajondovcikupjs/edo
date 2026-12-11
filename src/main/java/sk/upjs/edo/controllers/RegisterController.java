@@ -17,6 +17,9 @@ public class RegisterController {
     private TextField nameField;
 
     @FXML
+    private TextField usernameField;
+
+    @FXML
     private TextField emailField;
 
     @FXML
@@ -38,11 +41,13 @@ public class RegisterController {
     @FXML
     private void handleRegisterAction() {
         String name = nameField.getText();
+        String username = usernameField.getText();
         String email = emailField.getText();
         String password = passwordField.getText();
         String confirmPassword = confirmPasswordField.getText();
 
-        if (name == null || name.isBlank() || email == null || email.isBlank() || password == null || password.isEmpty()) {
+        if (name == null || name.isBlank() || username == null || username.isBlank()
+                || email == null || email.isBlank() || password == null || password.isEmpty()) {
             infoText.setText("Všetky polia sú povinné!");
             infoText.setFill(Color.RED);
             return;
@@ -55,7 +60,7 @@ public class RegisterController {
         }
 
         try {
-            var createdUser = authenticationService.register(name, email, password);
+            var createdUser = authenticationService.register(name, username, email, password);
             settingsDao.initialize(createdUser.user_id(),
                     new Settings(createdUser.user_id(), "sk", "system", "blue", true));
 

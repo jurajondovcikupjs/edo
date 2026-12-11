@@ -31,6 +31,9 @@ public class MysqlUserDao implements UserDao {
         if (encodedPassword == null || encodedPassword.isBlank()) {
             throw new BadRequestException("Encoded password cannot be blank");
         }
+        if (user.groupAccount()) {
+            throw new BadRequestException("Group accounts must be created through the group service");
+        }
 
         if (user.user_id() != null && !user.user_id().equals(0L)) {
             throw new BadRequestException("Created user cannot have user_id");
@@ -38,20 +41,21 @@ public class MysqlUserDao implements UserDao {
 
         var query = """
                 INSERT INTO users
-                 (name, email, password_hash, created_at, active)
+                 (username, name, email, password_hash, created_at, active, is_group)
                  VALUES
-                 (?,?,?,?,?)
+                 (?,?,?,?,?,?,FALSE)
                """;
 
         var keyHolder = new GeneratedKeyHolder();
 
         this.jdbcOperations.update(conn -> {
             var ps = conn.prepareStatement(query, Statement.RETURN_GENERATED_KEYS);
-            ps.setString(1, user.name());
-            ps.setString(2, user.email());
-            ps.setString(3, encodedPassword);
-            ps.setDate(4, Date.valueOf(user.createdAt()));
-            ps.setBoolean(5, user.active());
+            ps.setString(1, user.username());
+            ps.setString(2, user.name());
+            ps.setString(3, user.email());
+            ps.setString(4, encodedPassword);
+            ps.setDate(5, Date.valueOf(user.createdAt()));
+            ps.setBoolean(6, user.active());
             return ps;
         }, keyHolder);
 
@@ -72,6 +76,9 @@ public class MysqlUserDao implements UserDao {
         if (user.user_id() == null || user.user_id().equals(0L)) {
             throw new BadRequestException("Updated user must have an user_id");
         }
+        if (findById(user.user_id()).groupAccount()) {
+            throw new BadRequestException("Group accounts cannot be updated as personal accounts");
+        }
 
         if (!findById(user.user_id()).active()) {
             throw new BadRequestException("Cannot update inactive user");
@@ -79,7 +86,8 @@ public class MysqlUserDao implements UserDao {
 
         var query = """
                 UPDATE users
-                 SET name = ?,
+                 SET username = ?,
+                     name = ?,
                      email = ?,
                      created_at = ?,
                      active = ?
@@ -87,6 +95,7 @@ public class MysqlUserDao implements UserDao {
                 """;
         this.jdbcOperations.update(
                 query,
+                user.username(),
                 user.name(),
                 user.email(),
                 Date.valueOf(user.createdAt()),
@@ -100,7 +109,7 @@ public class MysqlUserDao implements UserDao {
     @Override
     public User findById(Long user_id) throws NotFoundException {
         var query = """
-                SELECT user_id, name, email, created_at, active
+                SELECT user_id, username, name, email, created_at, active, is_group
                  FROM users\s
                  WHERE user_id = ?\s
                \s""";
@@ -118,7 +127,7 @@ public class MysqlUserDao implements UserDao {
     @Override
     public User findByEmail(String email) throws NotFoundException {
         var query = """
-                SELECT user_id, name, email, created_at, active
+                SELECT user_id, username, name, email, created_at, active, is_group
                  FROM users\s
                  WHERE email = ?\s
                \s""";
@@ -134,9 +143,32 @@ public class MysqlUserDao implements UserDao {
     }
 
     @Override
+    public List<User> searchByUsername(String username, Long excludedUserId) {
+        if (username == null || username.isBlank() || excludedUserId == null) {
+            return List.of();
+        }
+
+        String escapedUsername = username.trim().toLowerCase(java.util.Locale.ROOT)
+                .replace("!", "!!")
+                .replace("%", "!%")
+                .replace("_", "!_");
+        var query = """
+                SELECT user_id, username, name, email, created_at, active, is_group
+                 FROM users
+                 WHERE active = TRUE
+                   AND user_id <> ?
+                   AND LOWER(username) LIKE ? ESCAPE '!'
+                 ORDER BY username
+                 LIMIT 50
+                """;
+        return Collections.unmodifiableList(this.jdbcOperations.query(
+                query, rowMapper, excludedUserId, "%" + escapedUsername + "%"));
+    }
+
+    @Override
     public UserCredentials findCredentialsByEmail(String email) throws NotFoundException {
         var query = """
-                SELECT email, password_hash, active
+                SELECT email, password_hash, active, is_group
                  FROM users
                  WHERE email = ?
                 """;
@@ -145,7 +177,8 @@ public class MysqlUserDao implements UserDao {
                     (rs, rowNum) -> new UserCredentials(
                             rs.getString("email"),
                             rs.getString("password_hash"),
-                            rs.getBoolean("active")
+                            rs.getBoolean("active"),
+                            rs.getBoolean("is_group")
                     ), email);
         } catch (IncorrectResultSizeDataAccessException e) {
             throw new NotFoundException("User with email %s not found".formatted(email));
@@ -160,7 +193,7 @@ public class MysqlUserDao implements UserDao {
     @Override
     public List<User> findAll() {
         var query = """
-                SELECT user_id, name, email, created_at, active
+                SELECT user_id, username, name, email, created_at, active, is_group
                  FROM users\s
                \s""";
 

@@ -1,4 +1,4 @@
 package sk.upjs.edo.users;
 
-public record UserRegistrationRequest(String name, String email, String password) {
+public record UserRegistrationRequest(String name, String username, String email, String password) {
 }

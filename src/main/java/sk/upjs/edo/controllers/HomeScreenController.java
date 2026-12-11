@@ -74,6 +74,9 @@ public class HomeScreenController {
     private Button availabilityButton;
 
     @FXML
+    private Button friendsButton;
+
+    @FXML
     private Button removeSlotButton;
 
     private User user;
@@ -137,6 +140,9 @@ public class HomeScreenController {
         if (removeSlotButton != null) {
             removeSlotButton.setText(SettingsPresentation.text(language, "home.removeSlot"));
         }
+        if (friendsButton != null) {
+            friendsButton.setText(SettingsPresentation.text(language, "home.friends"));
+        }
         if (slotsHeaderLabel != null) {
             slotsHeaderLabel.setText(SettingsPresentation.text(language, "home.slotsHeader"));
         }
@@ -167,6 +173,31 @@ public class HomeScreenController {
         } catch (IOException | RuntimeException e) {
             LOGGER.log(Level.SEVERE, "Nepodarilo sa otvoriť okno dostupnosti", e);
             statusLabel.setText(SettingsPresentation.text(settings.language_id(), "home.settingsOpenFailed"));
+        }
+    }
+
+    @FXML
+    private void handleOpenFriends() {
+        if (user == null) {
+            statusLabel.setText(SettingsPresentation.text("sk", "home.notLoggedIn"));
+            return;
+        }
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/sk/upjs/edo/Friends.fxml"));
+            Parent root = loader.load();
+            FriendsController controller = loader.getController();
+            controller.setUser(user, settings.language_id());
+
+            Stage dialog = new Stage();
+            dialog.initOwner(friendsButton.getScene().getWindow());
+            dialog.setTitle(SettingsPresentation.text(settings.language_id(), "friends.title"));
+            dialog.setScene(new Scene(root));
+            SettingsPresentation.apply(dialog.getScene(), settings);
+            EdoApp.applyWindowIcon(dialog);
+            dialog.showAndWait();
+        } catch (IOException | RuntimeException e) {
+            LOGGER.log(Level.WARNING, "Could not open friends window", e);
+            statusLabel.setText(SettingsPresentation.text(settings.language_id(), "friends.openFailed"));
         }
     }
 

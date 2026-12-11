@@ -34,7 +34,7 @@ public class SecurityConfig {
                 return org.springframework.security.core.userdetails.User
                         .withUsername(credentials.email())
                         .password(credentials.passwordHash())
-                        .disabled(!credentials.active())
+                        .disabled(!credentials.active() || credentials.groupAccount())
                         .authorities("ROLE_USER")
                         .build();
             } catch (NotFoundException e) {

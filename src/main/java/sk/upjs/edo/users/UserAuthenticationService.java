@@ -22,13 +22,17 @@ public class UserAuthenticationService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    public User register(String name, String email, String password)
+    public User register(String name, String username, String email, String password)
             throws BadRequestException, NotFoundException {
         String normalizedName = name == null ? "" : name.trim();
+        String normalizedUsername = username == null ? "" : username.trim().toLowerCase(Locale.ROOT);
         String normalizedEmail = normalizeEmail(email);
 
         if (normalizedName.isBlank() || normalizedName.length() > 100) {
             throw new BadRequestException("Name must contain between 1 and 100 characters");
+        }
+        if (!normalizedUsername.matches("^[a-z0-9_]{3,30}$")) {
+            throw new BadRequestException("Username must contain 3 to 30 letters, numbers, or underscores");
         }
         if (normalizedEmail.length() > 255 || !normalizedEmail.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
             throw new BadRequestException("A valid email address is required");
@@ -40,7 +44,7 @@ public class UserAuthenticationService {
             throw new BadRequestException("Password cannot exceed 72 UTF-8 bytes");
         }
 
-        User user = new User(null, normalizedName, normalizedEmail, LocalDate.now(), true);
+        User user = new User(null, normalizedUsername, normalizedName, normalizedEmail, LocalDate.now(), true, false);
         return userDao.create(user, passwordEncoder.encode(password));
     }
 
@@ -51,7 +55,7 @@ public class UserAuthenticationService {
 
         try {
             UserCredentials credentials = userDao.findCredentialsByEmail(normalizeEmail(email));
-            if (!credentials.active()) {
+            if (!credentials.active() || credentials.groupAccount()) {
                 return false;
             }
             byte[] passwordBytes = password.getBytes(StandardCharsets.UTF_8);
