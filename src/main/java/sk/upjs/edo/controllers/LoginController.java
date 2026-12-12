@@ -13,7 +13,11 @@ import sk.upjs.edo.exceptions.NotFoundException;
 import sk.upjs.edo.users.User;
 import sk.upjs.edo.users.UserAuthenticationService;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
 public class LoginController {
+    private static final Logger LOGGER = Logger.getLogger(LoginController.class.getName());
 
     @FXML
     private TextField usernameField;
@@ -23,9 +27,6 @@ public class LoginController {
 
     @FXML
     private Button loginButton;
-
-    @FXML
-    private Button createAccountButton;
 
     @FXML
     private Text infoText;
@@ -47,6 +48,7 @@ public class LoginController {
             }
             user = Factory.INSTANCE.getUserDao().findByEmail(username);
         } catch (RuntimeException | NotFoundException e) {
+            LOGGER.log(Level.WARNING, "Login failed while accessing user data", e);
             infoText.setText("Nepodarilo sa pripojiť k databáze");
             infoText.setFill(Color.RED);
             return;
@@ -80,20 +82,4 @@ public class LoginController {
         System.out.println("Kliknuté na zabudnuté heslo");
     }
 
-    @FXML
-    private void createAccountButtonOnAction() {
-        var loader = new javafx.fxml.FXMLLoader(getClass().getResource("/sk/upjs/edo/Register.fxml"));
-
-        try {
-            var rootPane = loader.load();
-            var scene = new javafx.scene.Scene((Parent) rootPane);
-            var stage = new javafx.stage.Stage();
-            stage.setTitle("Registrácia");
-            stage.setScene(scene);
-            EdoApp.applyWindowIcon(stage);
-            stage.show();
-        } catch (java.io.IOException e) {
-            e.printStackTrace();
-        }
-    }
 }

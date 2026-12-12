@@ -2,15 +2,19 @@ package sk.upjs.edo.controllers;
 
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
+import javafx.scene.Cursor;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -18,7 +22,11 @@ import javafx.fxml.FXMLLoader;
 import javafx.stage.Stage;
 import sk.upjs.edo.EdoApp;
 import sk.upjs.edo.Factory;
+import sk.upjs.edo.availability.AvailabilityCalendar;
 import sk.upjs.edo.availability.AvailabilitySlotsController;
+import sk.upjs.edo.availability.UserAvailabilitySlot;
+import sk.upjs.edo.availability.UserAvailabilitySlotDao;
+import sk.upjs.edo.meetup.ScheduledMeetingDao;
 import sk.upjs.edo.settings.SettingsPresentation;
 import sk.upjs.edo.users.FriendDao;
 import sk.upjs.edo.users.GroupDao;
@@ -26,6 +34,9 @@ import sk.upjs.edo.users.User;
 import sk.upjs.edo.users.UserDao;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -73,11 +84,44 @@ public class FriendsController {
     @FXML
     private Label statusLabel;
 
+    @FXML
+    private Label searchHintLabel;
+
+    @FXML
+    private VBox searchWorkspace;
+
+    @FXML
+    private VBox slotWorkspace;
+
+    @FXML
+    private Label availabilityHeadingLabel;
+
+    @FXML
+    private Button backToSearchButton;
+
+    @FXML
+    private Button meetButton;
+
+    @FXML
+    private GridPane slotsCalendarGrid;
+
     private final UserDao userDao = Factory.INSTANCE.getUserDao();
     private final FriendDao friendDao = Factory.INSTANCE.getFriendDao();
     private final GroupDao groupDao = Factory.INSTANCE.getGroupDao();
+    private final UserAvailabilitySlotDao slotDao = Factory.INSTANCE.getUserAvailabilitySlotDao();
+    private final ScheduledMeetingDao scheduledMeetingDao = Factory.INSTANCE.getScheduledMeetingDao();
     private User user;
+    private User availabilityUser;
+    private UserAvailabilitySlot selectedAvailabilitySlot;
     private String languageCode = "sk";
+    private Runnable onLogout;
+
+    @FXML
+    private void initialize() {
+        // logoutButton.getStyleClass().add("secondary");
+        meetButton.getStyleClass().add("primary");
+        meetButton.setDisable(true);
+    }
 
     public void setUser(User user, String languageCode) {
         this.user = user;
@@ -96,6 +140,10 @@ public class FriendsController {
         resultsHeadingLabel.setText(text("friends.resultsHeading"));
         createGroupButton.setText(text("groups.createButton"));
         groupsHeadingLabel.setText(text("groups.heading"));
+        searchHintLabel.setText(text("friends.searchHint"));
+        backToSearchButton.setText(text("friends.backToSearch"));
+        meetButton.setText(text("friends.meetButton"));
+        // logoutButton.setText(text("auth.logout"));
     }
 
     @FXML
@@ -107,6 +155,7 @@ public class FriendsController {
         String query = usernameSearchField.getText();
         if (query == null || query.isBlank()) {
             searchResultsContainer.getChildren().clear();
+            searchResultsContainer.getChildren().add(searchHintLabel);
             statusLabel.setText(text("friends.searchRequired"));
             return;
         }
@@ -164,11 +213,7 @@ public class FriendsController {
                 friendsContainer.getChildren().add(new Label(text("friends.noFriends")));
                 return;
             }
-            friends.forEach(friend -> {
-                String groupTag = friend.groupAccount() ? " · " + text("groups.tag") : "";
-                friendsContainer.getChildren().add(new Label("@" + friend.username()
-                        + " · " + friend.name() + groupTag));
-            });
+            friends.forEach(friend -> friendsContainer.getChildren().add(createSelectableRow(friend)));
         } catch (RuntimeException e) {
             LOGGER.log(Level.WARNING, "Could not load friends", e);
             statusLabel.setText(text("friends.loadFailed"));
@@ -216,11 +261,16 @@ public class FriendsController {
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.setTitle(text("groups.createTitle"));
         if (statusLabel.getScene() != null) {
-            dialog.initOwner(statusLabel.getScene().getWindow());
+            var ownerScene = statusLabel.getScene();
+            dialog.initOwner(ownerScene.getWindow());
+            dialog.getDialogPane().getStyleClass().addAll(ownerScene.getRoot().getStyleClass());
+            dialog.getDialogPane().getStylesheets().setAll(ownerScene.getStylesheets());
         }
         ButtonType createType = new ButtonType(text("groups.createButton"), ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(createType, ButtonType.CANCEL);
         dialog.getDialogPane().setContent(content);
+        ((Button) dialog.getDialogPane().lookupButton(createType)).getStyleClass().add("primary");
+        ((Button) dialog.getDialogPane().lookupButton(ButtonType.CANCEL)).getStyleClass().add("secondary");
 
         if (dialog.showAndWait().filter(createType::equals).isEmpty()) {
             return;
@@ -254,15 +304,145 @@ public class FriendsController {
                 Label identity = new Label("@" + group.username() + " · " + group.name());
                 identity.setWrapText(true);
                 HBox.setHgrow(identity, Priority.ALWAYS);
+                row.getChildren().add(identity);
+                makeSelectable(row, group);
                 Button scheduleButton = new Button(text("groups.scheduleButton"));
                 scheduleButton.setOnAction(event -> scheduleForGroup(group));
-                row.getChildren().addAll(identity, scheduleButton);
+                row.getChildren().add(scheduleButton);
                 groupsContainer.getChildren().add(row);
             });
         } catch (RuntimeException e) {
             LOGGER.log(Level.WARNING, "Could not load groups", e);
             statusLabel.setText(text("groups.loadFailed"));
         }
+    }
+
+    private HBox createSelectableRow(User selectableUser) {
+        String groupTag = selectableUser.groupAccount() ? " · " + text("groups.tag") : "";
+        Label identity = new Label("@" + selectableUser.username()
+                + " · " + selectableUser.name() + groupTag);
+        identity.setWrapText(true);
+        HBox row = new HBox(10, identity);
+        row.setStyle("-fx-alignment: center-left; -fx-padding: 6 0 6 0;");
+        HBox.setHgrow(identity, Priority.ALWAYS);
+        makeSelectable(row, selectableUser);
+        return row;
+    }
+
+    private void makeSelectable(HBox row, User selectableUser) {
+        row.setStyle("-fx-alignment: center-left; -fx-padding: 6 0 6 0;");
+        row.setCursor(Cursor.HAND);
+        row.setOnMouseClicked(event -> handleUserDoubleClick(event, selectableUser));
+        row.setOnMouseEntered(event -> row.setStyle(
+                "-fx-alignment: center-left; -fx-padding: 6 0 6 0; -fx-background-color: -fx-control-inner-background-alt;"));
+        row.setOnMouseExited(event -> row.setStyle("-fx-alignment: center-left; -fx-padding: 6 0 6 0;"));
+    }
+
+    private void handleUserDoubleClick(MouseEvent event, User selectableUser) {
+        if (event.getClickCount() == 2) {
+            showAvailability(selectableUser);
+        }
+    }
+
+    private void showAvailability(User selectableUser) {
+        availabilityUser = selectableUser;
+        selectedAvailabilitySlot = null;
+        meetButton.setDisable(selectableUser.groupAccount());
+        searchWorkspace.setVisible(false);
+        searchWorkspace.setManaged(false);
+        slotWorkspace.setVisible(true);
+        slotWorkspace.setManaged(true);
+        availabilityHeadingLabel.setText(text("friends.availabilityTitle")
+                .formatted("@" + selectableUser.username()));
+        statusLabel.setText("");
+        try {
+            List<UserAvailabilitySlot> slots = slotDao.findByUserId(selectableUser.user_id());
+            AvailabilityCalendar.render(slotsCalendarGrid, slots, languageCode,
+                    text("friends.noAvailableSlots"), selectedAvailabilitySlot, this::selectAvailabilitySlot);
+        } catch (RuntimeException e) {
+            LOGGER.log(Level.WARNING, "Could not load availability for " + selectableUser.username(), e);
+            AvailabilityCalendar.render(slotsCalendarGrid, List.of(), languageCode,
+                    text("friends.noAvailableSlots"), null, null);
+            statusLabel.setText(text("friends.slotsLoadFailed"));
+        }
+    }
+
+    private void selectAvailabilitySlot(UserAvailabilitySlot slot, MouseEvent event) {
+        selectedAvailabilitySlot = slot;
+        meetButton.setDisable(availabilityUser == null || availabilityUser.groupAccount());
+        try {
+            List<UserAvailabilitySlot> slots = slotDao.findByUserId(availabilityUser.user_id());
+            AvailabilityCalendar.render(slotsCalendarGrid, slots, languageCode,
+                    text("friends.noAvailableSlots"), selectedAvailabilitySlot, this::selectAvailabilitySlot);
+        } catch (RuntimeException e) {
+            LOGGER.log(Level.WARNING, "Could not refresh availability selection", e);
+            statusLabel.setText(text("friends.slotsLoadFailed"));
+        }
+    }
+
+    @FXML
+    private void handleMeet() {
+        if (user == null || availabilityUser == null || availabilityUser.groupAccount()) {
+            return;
+        }
+        LocalDateTime defaultStart = LocalDateTime.now().withSecond(0).withNano(0).plusHours(1);
+        DatePicker datePicker = new DatePicker(defaultStart.toLocalDate());
+        TextField startTimeField = new TextField(defaultStart.toLocalTime()
+                .format(DateTimeFormatter.ofPattern("HH:mm")));
+        TextField durationField = new TextField("60");
+        VBox content = new VBox(10,
+                new Label(text("meetups.requestHint")),
+                new Label(text("meetups.startDate")), datePicker,
+                new Label(text("meetups.startTime")), startTimeField,
+                new Label(text("meetups.duration")), durationField);
+        content.setPadding(new Insets(12));
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle(text("meetups.requestTitle"));
+        if (statusLabel.getScene() != null) {
+            Scene ownerScene = statusLabel.getScene();
+            dialog.initOwner(ownerScene.getWindow());
+            dialog.getDialogPane().getStyleClass().addAll(ownerScene.getRoot().getStyleClass());
+            dialog.getDialogPane().getStylesheets().setAll(ownerScene.getStylesheets());
+        }
+        ButtonType sendType = new ButtonType(text("meetups.send"), ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(sendType, ButtonType.CANCEL);
+        dialog.getDialogPane().setContent(content);
+        ((Button) dialog.getDialogPane().lookupButton(sendType)).getStyleClass().add("primary");
+        ((Button) dialog.getDialogPane().lookupButton(ButtonType.CANCEL)).getStyleClass().add("secondary");
+        if (dialog.showAndWait().filter(sendType::equals).isEmpty()) {
+            return;
+        }
+
+        try {
+            if (datePicker.getValue() == null) {
+                statusLabel.setText(text("meetups.invalidTime"));
+                return;
+            }
+            LocalDateTime start = LocalDateTime.of(datePicker.getValue(),
+                    LocalTime.parse(startTimeField.getText().trim()));
+            int durationMinutes = Integer.parseInt(durationField.getText().trim());
+            if (!start.isAfter(LocalDateTime.now()) || durationMinutes < 1 || durationMinutes > 1440) {
+                statusLabel.setText(text("meetups.invalidTime"));
+                return;
+            }
+            scheduledMeetingDao.request(user.user_id(), availabilityUser.user_id(), start, durationMinutes);
+            statusLabel.setText(text("meetups.sent"));
+        } catch (java.time.DateTimeException | NumberFormatException e) {
+            statusLabel.setText(text("meetups.invalidTime"));
+        } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "Could not send meeting request", e);
+            statusLabel.setText(text("meetups.actionFailed"));
+        }
+    }
+
+    @FXML
+    private void handleBackToSearch() {
+        slotWorkspace.setVisible(false);
+        slotWorkspace.setManaged(false);
+        searchWorkspace.setVisible(true);
+        searchWorkspace.setManaged(true);
+        statusLabel.setText("");
     }
 
     private void scheduleForGroup(User group) {

@@ -11,6 +11,8 @@ import sk.upjs.edo.availability.MysqlUserAvailabilitySlotDao;
 import sk.upjs.edo.availability.UserAvailabilitySlotDao;
 import sk.upjs.edo.meeting.MeetingDao;
 import sk.upjs.edo.meeting.MysqlMeetingDao;
+import sk.upjs.edo.meetup.MysqlScheduledMeetingDao;
+import sk.upjs.edo.meetup.ScheduledMeetingDao;
 import sk.upjs.edo.settings.MysqlSettingsDao;
 import sk.upjs.edo.settings.SettingsDao;
 import sk.upjs.edo.users.FriendDao;
@@ -29,6 +31,7 @@ public enum Factory {
     private GroupDao groupDao;
     private JdbcOperations jdbcOperations;
     private MeetingDao meetingDao;
+    private ScheduledMeetingDao scheduledMeetingDao;
     private UserAvailabilitySlotDao userAvailabilitySlotDao;
     private PasswordEncoder passwordEncoder;
     private UserAuthenticationService userAuthenticationService;
@@ -91,6 +94,15 @@ public enum Factory {
             meetingDao = new MysqlMeetingDao(getJdbcOperations());
         }
         return meetingDao;
+    }
+
+    public ScheduledMeetingDao getScheduledMeetingDao() {
+        if (scheduledMeetingDao == null) {
+            var dataSource = ((JdbcTemplate) getJdbcOperations()).getDataSource();
+            scheduledMeetingDao = new MysqlScheduledMeetingDao(getJdbcOperations(),
+                    new TransactionTemplate(new DataSourceTransactionManager(dataSource)));
+        }
+        return scheduledMeetingDao;
     }
 
     public UserAvailabilitySlotDao getUserAvailabilitySlotDao() {

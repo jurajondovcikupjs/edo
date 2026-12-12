@@ -123,6 +123,18 @@
     -fx-border-color: #90caf9;
 }
 
+.availability-calendar-event {
+    -fx-background-color: #e3f2fd;
+    -fx-text-fill: #0d47a1;
+    -fx-padding: 5;
+    -fx-background-radius: 4;
+}
+
+.theme-dark .availability-calendar-event {
+    -fx-background-color: #263d58;
+    -fx-text-fill: #bbdefb;
+}
+
 .availability-calendar-empty {
     -fx-text-fill: #777777;
 }

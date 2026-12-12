@@ -5,54 +5,97 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<VBox alignment="TOP_LEFT" prefHeight="560.0" prefWidth="520.0" spacing="12.0" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="sk.upjs.edo.controllers.FriendsController">
-    <padding>
-        <Insets bottom="20.0" left="24.0" right="24.0" top="20.0" />
-    </padding>
-    <Label fx:id="titleLabel">
-        <font>
-            <Font name="System Bold" size="20.0" />
-        </font>
-    </Label>
-    <Label fx:id="usernameLabel" />
-    <Button fx:id="createGroupButton" onAction="#handleCreateGroup" />
-    <HBox alignment="CENTER_LEFT" spacing="8.0">
-        <TextField fx:id="usernameSearchField" HBox.hgrow="ALWAYS" onAction="#handleSearch" />
-        <Button fx:id="searchButton" onAction="#handleSearch" />
-    </HBox>
-    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
-        <content>
-            <VBox spacing="12.0">
-                <VBox spacing="6.0">
-                    <Label fx:id="friendsHeadingLabel">
-                        <font>
-                            <Font name="System Bold" size="14.0" />
-                        </font>
-                    </Label>
-                    <VBox fx:id="friendsContainer" spacing="6.0" />
+<GridPane prefHeight="700.0" prefWidth="1100.0" minHeight="600.0" minWidth="900.0"
+          xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1"
+          fx:controller="sk.upjs.edo.controllers.FriendsController">
+    <columnConstraints>
+        <ColumnConstraints percentWidth="34.0" />
+        <ColumnConstraints percentWidth="66.0" />
+    </columnConstraints>
+    <VBox spacing="12.0" style="-fx-border-color: transparent #dcdcdc transparent transparent; -fx-border-width: 0 1 0 0;"
+          GridPane.columnIndex="0" GridPane.hgrow="ALWAYS" GridPane.vgrow="ALWAYS">
+        <padding>
+            <Insets bottom="20.0" left="24.0" right="20.0" top="20.0" />
+        </padding>
+        <HBox alignment="CENTER_LEFT" spacing="8.0">
+            <Label fx:id="titleLabel">
+                <font>
+                    <Font name="System Bold" size="20.0" />
+                </font>
+            </Label>
+            <Region HBox.hgrow="ALWAYS" />
+        </HBox>
+        <Label fx:id="usernameLabel" />
+        <Button fx:id="createGroupButton" onAction="#handleCreateGroup" />
+        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+            <content>
+                <VBox spacing="16.0">
+                    <VBox spacing="6.0">
+                        <Label fx:id="friendsHeadingLabel">
+                            <font>
+                                <Font name="System Bold" size="14.0" />
+                            </font>
+                        </Label>
+                        <VBox fx:id="friendsContainer" spacing="6.0" />
+                    </VBox>
+                    <VBox spacing="6.0">
+                        <Label fx:id="groupsHeadingLabel">
+                            <font>
+                                <Font name="System Bold" size="14.0" />
+                            </font>
+                        </Label>
+                        <VBox fx:id="groupsContainer" spacing="6.0" />
+                    </VBox>
                 </VBox>
-                <VBox spacing="6.0">
-                    <Label fx:id="groupsHeadingLabel">
-                        <font>
-                            <Font name="System Bold" size="14.0" />
-                        </font>
-                    </Label>
-                    <VBox fx:id="groupsContainer" spacing="6.0" />
-                </VBox>
-                <VBox spacing="6.0">
-                    <Label fx:id="resultsHeadingLabel">
-                        <font>
-                            <Font name="System Bold" size="14.0" />
-                        </font>
-                    </Label>
-                    <VBox fx:id="searchResultsContainer" spacing="6.0" />
-                </VBox>
-            </VBox>
-        </content>
-    </ScrollPane>
-    <Label fx:id="statusLabel" wrapText="true" />
-</VBox>
+            </content>
+        </ScrollPane>
+    </VBox>
+    <VBox spacing="12.0" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS" GridPane.vgrow="ALWAYS">
+        <padding>
+            <Insets bottom="20.0" left="24.0" right="24.0" top="20.0" />
+        </padding>
+        <VBox fx:id="searchWorkspace" spacing="12.0" VBox.vgrow="ALWAYS">
+            <HBox alignment="CENTER_LEFT" spacing="8.0">
+                <TextField fx:id="usernameSearchField" HBox.hgrow="ALWAYS" onAction="#handleSearch" />
+                <Button fx:id="searchButton" onAction="#handleSearch" />
+            </HBox>
+            <Label fx:id="resultsHeadingLabel">
+                <font>
+                    <Font name="System Bold" size="14.0" />
+                </font>
+            </Label>
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+                <content>
+                    <VBox fx:id="searchResultsContainer" spacing="6.0">
+                        <Label fx:id="searchHintLabel" wrapText="true" />
+                    </VBox>
+                </content>
+            </ScrollPane>
+        </VBox>
+        <VBox fx:id="slotWorkspace" spacing="12.0" visible="false" managed="false" VBox.vgrow="ALWAYS">
+            <HBox alignment="CENTER_LEFT" spacing="12.0">
+                <Button fx:id="backToSearchButton" onAction="#handleBackToSearch" />
+                <Label fx:id="availabilityHeadingLabel" wrapText="true">
+                    <font>
+                        <Font name="System Bold" size="16.0" />
+                    </font>
+                </Label>
+                <Region HBox.hgrow="ALWAYS" />
+                <Button fx:id="meetButton" onAction="#handleMeet" />
+            </HBox>
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+                <content>
+                    <GridPane fx:id="slotsCalendarGrid" hgap="6.0" vgap="6.0" />
+                </content>
+            </ScrollPane>
+        </VBox>
+        <Label fx:id="statusLabel" wrapText="true" />
+    </VBox>
+</GridPane>

@@ -12,7 +12,7 @@
 <?import javafx.scene.text.Font?>
 <?import org.kordamp.ikonli.javafx.FontIcon?>
 
-<BorderPane prefHeight="500.0" prefWidth="700.0" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="sk.upjs.edo.controllers.HomeScreenController">
+<BorderPane prefHeight="700.0" prefWidth="1100.0" minHeight="600.0" minWidth="900.0" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="sk.upjs.edo.controllers.HomeScreenController">
 
     <top>
         <HBox alignment="CENTER_LEFT" spacing="12.0" style="-fx-border-color: #dcdcdc; -fx-border-width: 0 0 1 0;">
@@ -31,7 +31,9 @@
             </Label>
             <Region HBox.hgrow="ALWAYS" />
             <Button fx:id="friendsButton" onAction="#handleOpenFriends" text="Priatelia" />
-            <FontIcon fx:id="settingsIcon" iconLiteral="fas-cog" iconSize="22" onMouseClicked="#handleOpenSettings" style="-fx-cursor: hand;" />
+            <Button fx:id="meetingsButton" onAction="#handleOpenMeetings" text="Stretnutia" />
+            <Button fx:id="settingsButton" onAction="#handleOpenSettings" text="Nastavenia" />
+            <Button fx:id="logoutButton" onAction="#handleLogout" text="Odhlásiť sa" />
         </HBox>
     </top>
 

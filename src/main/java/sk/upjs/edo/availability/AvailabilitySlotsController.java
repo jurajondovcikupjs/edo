@@ -3,20 +3,13 @@ package sk.upjs.edo.availability;
 import javafx.collections.ListChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.scene.Cursor;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonBar;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.DatePicker;
-import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.Spinner;
-import javafx.scene.control.SpinnerValueFactory;
-import javafx.scene.control.TextField;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
@@ -35,7 +28,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -219,81 +211,8 @@ public class AvailabilitySlotsController {
 
     private void showSlotDialog(AvailabilityDraft existingSlot) {
         LocalDate base = windowStartPicker.getValue() != null ? windowStartPicker.getValue() : LocalDate.now();
-        LocalDateTime initialStart = existingSlot == null ? base.atTime(9, 0) : existingSlot.getStart();
-        LocalDateTime initialEnd = existingSlot == null ? base.atTime(10, 0) : existingSlot.getEnd();
-        DatePicker startDate = new DatePicker(initialStart.toLocalDate());
-        DatePicker endDate = new DatePicker(initialEnd.toLocalDate());
-        TextField startTime = new TextField(initialStart.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm")));
-        TextField endTime = new TextField(initialEnd.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm")));
-        Spinner<Integer> priority = new Spinner<>(new SpinnerValueFactory.IntegerSpinnerValueFactory(
-                1, 5, existingSlot == null ? 3 : clampPriority(existingSlot.getPriority())));
-        Label validationLabel = new Label();
-        validationLabel.getStyleClass().add("status-label");
-        validationLabel.setWrapText(true);
-
-        GridPane form = new GridPane();
-        form.setHgap(10);
-        form.setVgap(8);
-        form.setPadding(new Insets(10));
-        form.addRow(0, new Label(SettingsPresentation.text(languageCode, "availability.startDate")), startDate);
-        form.addRow(1, new Label(SettingsPresentation.text(languageCode, "availability.startTime")), startTime);
-        form.addRow(2, new Label(SettingsPresentation.text(languageCode, "availability.endDate")), endDate);
-        form.addRow(3, new Label(SettingsPresentation.text(languageCode, "availability.endTime")), endTime);
-        form.addRow(4, new Label(SettingsPresentation.text(languageCode, "availability.priority")), priority);
-        GridPane.setColumnSpan(validationLabel, 2);
-        form.add(validationLabel, 0, 5);
-
-        Dialog<AvailabilityDraft> dialog = new Dialog<>();
-        String titleKey = existingSlot == null ? "availability.addTitle" : "availability.editTitle";
-        String actionKey = existingSlot == null ? "availability.add" : "availability.edit";
-        dialog.setTitle(SettingsPresentation.text(languageCode, titleKey));
-        dialog.setHeaderText(SettingsPresentation.text(languageCode, titleKey));
-        dialog.initOwner(calendarScroll.getScene().getWindow());
-        var ownerScene = calendarScroll.getScene();
-        dialog.getDialogPane().getStyleClass().addAll(ownerScene.getRoot().getStyleClass());
-        dialog.getDialogPane().getStylesheets().setAll(ownerScene.getStylesheets());
-        ButtonType addButtonType = new ButtonType(
-                SettingsPresentation.text(languageCode, actionKey), ButtonBar.ButtonData.OK_DONE);
-        ButtonType cancelButtonType = new ButtonType(
-                SettingsPresentation.text(languageCode, "availability.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
-        dialog.getDialogPane().getButtonTypes().addAll(addButtonType, cancelButtonType);
-        dialog.getDialogPane().setContent(form);
-
-        AvailabilityDraft[] result = new AvailabilityDraft[1];
-        Button addButton = (Button) dialog.getDialogPane().lookupButton(addButtonType);
-        addButton.getStyleClass().add("primary");
-        ((Button) dialog.getDialogPane().lookupButton(cancelButtonType)).getStyleClass().add("secondary");
-        addButton.addEventFilter(ActionEvent.ACTION, event -> {
-            try {
-                LocalDate startDay = startDate.getValue();
-                LocalDate endDay = endDate.getValue();
-                if (startDay == null || endDay == null) {
-                    throw new IllegalArgumentException();
-                }
-                LocalDateTime start = LocalDateTime.of(startDay, LocalTime.parse(startTime.getText().trim()));
-                LocalDateTime end = LocalDateTime.of(endDay, LocalTime.parse(endTime.getText().trim()));
-                if (!end.isAfter(start)) {
-                    validationLabel.setText(SettingsPresentation.text(languageCode, "availability.invalidSlot"));
-                    event.consume();
-                    return;
-                }
-                LocalDate windowStart = windowStartPicker.getValue();
-                LocalDate windowEnd = windowEndPicker.getValue();
-                if (windowStart != null && windowEnd != null
-                        && (startDay.isBefore(windowStart) || endDay.isAfter(windowEnd))) {
-                    validationLabel.setText(SettingsPresentation.text(languageCode, "availability.customOutsideRange"));
-                    event.consume();
-                    return;
-                }
-                result[0] = new AvailabilityDraft(start, end, priority.getValue());
-                validationLabel.setText("");
-            } catch (DateTimeParseException | IllegalArgumentException e) {
-                validationLabel.setText(SettingsPresentation.text(languageCode, "availability.invalidSlotTime"));
-                event.consume();
-            }
-        });
-        dialog.setResultConverter(button -> button == addButtonType ? result[0] : null);
-        dialog.showAndWait().ifPresent(updated -> {
+        AvailabilitySlotEditorDialog.show(calendarScroll, languageCode, existingSlot, base,
+                windowStartPicker.getValue(), windowEndPicker.getValue()).ifPresent(updated -> {
             if (existingSlot == null) {
                 slots.add(updated);
             } else {
