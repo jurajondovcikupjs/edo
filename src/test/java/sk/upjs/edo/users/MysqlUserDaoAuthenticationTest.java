@@ -2,11 +2,11 @@ package sk.upjs.edo.users;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import sk.upjs.edo.RestOperations;
+import sk.upjs.edo.support.MysqlDaoTestSupport;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -16,40 +16,14 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class MysqlUserDaoAuthenticationTest {
+class MysqlUserDaoAuthenticationTest extends MysqlDaoTestSupport {
 
-    private JdbcTemplate jdbcTemplate;
     private MysqlUserDao userDao;
     private BCryptPasswordEncoder passwordEncoder;
     private UserAuthenticationService authenticationService;
 
     @BeforeEach
     void setUp() {
-        var dataSource = new DriverManagerDataSource("jdbc:h2:mem:users;DB_CLOSE_DELAY=-1", "sa", "");
-        this.jdbcTemplate = new JdbcTemplate(dataSource);
-        this.jdbcTemplate.execute("DROP TABLE IF EXISTS user_friends");
-        this.jdbcTemplate.execute("DROP TABLE IF EXISTS users");
-        this.jdbcTemplate.execute("""
-                CREATE TABLE users (
-                    user_id BIGINT AUTO_INCREMENT PRIMARY KEY,
-                    username VARCHAR(30) NOT NULL UNIQUE,
-                    name VARCHAR(100) NOT NULL,
-                    email VARCHAR(255) UNIQUE,
-                    password_hash VARCHAR(128),
-                    created_at DATE NOT NULL,
-                    active BOOLEAN NOT NULL,
-                    is_group BOOLEAN NOT NULL DEFAULT FALSE
-                )
-                """);
-        this.jdbcTemplate.execute("""
-                CREATE TABLE user_friends (
-                    user_id BIGINT NOT NULL,
-                    friend_user_id BIGINT NOT NULL,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    PRIMARY KEY (user_id, friend_user_id),
-                    CHECK (user_id < friend_user_id)
-                )
-                """);
         this.userDao = new MysqlUserDao(jdbcTemplate);
         this.passwordEncoder = new BCryptPasswordEncoder(4);
         this.authenticationService = new UserAuthenticationService(userDao, passwordEncoder);
@@ -149,6 +123,49 @@ class MysqlUserDaoAuthenticationTest {
         assertThrows(
                 sk.upjs.edo.exceptions.NotFoundException.class,
                 () -> friendDao.addFriend(currentUser.user_id(), inactive.user_id()));
+    }
+
+    @Test
+    void usernameSearchTreatsWildcardsLiterallyAndExcludesGroupAccounts() throws Exception {
+        User currentUser = authenticationService.register(
+                "Current User", "currentuser", "current@example.com", "12345678");
+        jdbcTemplate.update("""
+                INSERT INTO users (username, name, email, password_hash, created_at, active, is_group)
+                VALUES (?, ?, NULL, NULL, CURRENT_TIMESTAMP, TRUE, TRUE)
+                """, "group_schedule", "Group Schedule");
+        jdbcTemplate.update("""
+                INSERT INTO users (username, name, email, password_hash, created_at, active, is_group)
+                VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, TRUE, FALSE)
+                """, "literal%_handle", "Literal Handle", "literal@example.com", "not-used");
+        jdbcTemplate.update("""
+                INSERT INTO users (username, name, email, password_hash, created_at, active, is_group)
+                VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, TRUE, FALSE)
+                """, "literalXXhandle", "Wildcard Decoy", "decoy@example.com", "not-used");
+
+        assertEquals(List.of(userDao.findByEmail("literal@example.com")),
+                userDao.searchByUsername("%_", currentUser.user_id()));
+        assertTrue(userDao.searchByUsername("group", currentUser.user_id()).isEmpty());
+    }
+
+    @Test
+    void readsUpdatesDeactivatesAndReactivatesUsers() throws Exception {
+        User created = authenticationService.register(
+                "Original Name", "original_user", "original@example.com", "12345678");
+        assertEquals(created, userDao.findById(created.user_id()));
+        assertEquals(created, userDao.findByEmail("original@example.com"));
+        assertEquals(List.of(created), userDao.findAll());
+
+        User updated = new User(created.user_id(), "updated_user", "Updated Name", "updated@example.com",
+                LocalDate.now().plusDays(1), true, false);
+        assertEquals(updated, userDao.update(updated));
+        assertEquals(updated, userDao.findByEmail("updated@example.com"));
+
+        userDao.updatePasswordHash(updated.email(), "updated-password-hash");
+        assertEquals("updated-password-hash", userDao.findCredentialsByEmail(updated.email()).passwordHash());
+
+        userDao.deactivate(updated.user_id());
+        assertFalse(userDao.findById(updated.user_id()).active());
+        assertEquals(updated, userDao.reactivate(updated.user_id()));
     }
 
     @Test

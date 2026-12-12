@@ -2,12 +2,9 @@ package sk.upjs.edo.users;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import sk.upjs.edo.exceptions.BadRequestException;
+import sk.upjs.edo.support.MysqlDaoTestSupport;
 
 import java.util.List;
 
@@ -16,56 +13,18 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class MysqlGroupDaoTest {
+class MysqlGroupDaoTest extends MysqlDaoTestSupport {
 
-    private JdbcTemplate jdbcTemplate;
     private UserAuthenticationService authenticationService;
     private FriendDao friendDao;
     private GroupDao groupDao;
 
     @BeforeEach
     void setUp() {
-        var dataSource = new DriverManagerDataSource("jdbc:h2:mem:groups;DB_CLOSE_DELAY=-1", "sa", "");
-        jdbcTemplate = new JdbcTemplate(dataSource);
-        jdbcTemplate.execute("DROP TABLE IF EXISTS group_members");
-        jdbcTemplate.execute("DROP TABLE IF EXISTS user_friends");
-        jdbcTemplate.execute("DROP TABLE IF EXISTS users");
-        jdbcTemplate.execute("""
-                CREATE TABLE users (
-                    user_id BIGINT AUTO_INCREMENT PRIMARY KEY,
-                    username VARCHAR(30) NOT NULL UNIQUE,
-                    name VARCHAR(100) NOT NULL,
-                    email VARCHAR(255) UNIQUE,
-                    password_hash VARCHAR(128),
-                    created_at DATE NOT NULL,
-                    active BOOLEAN NOT NULL DEFAULT TRUE,
-                    is_group BOOLEAN NOT NULL DEFAULT FALSE
-                )
-                """);
-        jdbcTemplate.execute("""
-                CREATE TABLE user_friends (
-                    user_id BIGINT NOT NULL,
-                    friend_user_id BIGINT NOT NULL,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    PRIMARY KEY (user_id, friend_user_id),
-                    CHECK (user_id < friend_user_id)
-                )
-                """);
-        jdbcTemplate.execute("""
-                CREATE TABLE group_members (
-                    group_user_id BIGINT NOT NULL,
-                    member_user_id BIGINT NOT NULL,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    PRIMARY KEY (group_user_id, member_user_id),
-                    CHECK (group_user_id <> member_user_id)
-                )
-                """);
-
         var userDao = new MysqlUserDao(jdbcTemplate);
         authenticationService = new UserAuthenticationService(userDao, new BCryptPasswordEncoder(4));
         friendDao = new MysqlFriendDao(jdbcTemplate);
-        groupDao = new MysqlGroupDao(jdbcTemplate,
-                new TransactionTemplate(new DataSourceTransactionManager(dataSource)));
+        groupDao = new MysqlGroupDao(jdbcTemplate, transactionTemplate());
     }
 
     @Test

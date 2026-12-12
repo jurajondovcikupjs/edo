@@ -9,6 +9,7 @@ import javafx.scene.text.Text;
 import sk.upjs.edo.Factory;
 import sk.upjs.edo.settings.Settings;
 import sk.upjs.edo.settings.SettingsDao;
+import sk.upjs.edo.settings.SettingsPresentation;
 import sk.upjs.edo.users.UserAuthenticationService;
 
 public class RegisterController {
@@ -62,7 +63,8 @@ public class RegisterController {
         try {
             var createdUser = authenticationService.register(name, username, email, password);
             settingsDao.initialize(createdUser.user_id(),
-                    new Settings(createdUser.user_id(), "sk", "system", "blue", true));
+                    new Settings(createdUser.user_id(), SettingsPresentation.systemLanguageCode(),
+                            "system", "blue", true));
 
             infoText.setText("Registrácia úspešná!");
             infoText.setFill(Color.GREEN);

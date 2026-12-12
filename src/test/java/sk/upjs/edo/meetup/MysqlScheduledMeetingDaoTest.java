@@ -2,11 +2,11 @@ package sk.upjs.edo.meetup;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.transaction.support.TransactionTemplate;
+import sk.upjs.edo.availability.MysqlUserAvailabilitySlotDao;
+import sk.upjs.edo.availability.UserAvailabilitySlot;
 import sk.upjs.edo.exceptions.BadRequestException;
+import sk.upjs.edo.support.MysqlDaoTestSupport;
+import sk.upjs.edo.users.MysqlFriendDao;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -15,180 +15,172 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-class MysqlScheduledMeetingDaoTest {
+class MysqlScheduledMeetingDaoTest extends MysqlDaoTestSupport {
 
-    private JdbcTemplate jdbcTemplate;
     private ScheduledMeetingDao scheduledMeetingDao;
     private LocalDateTime startTime;
+    private long requesterId;
+    private long inviteeId;
+    private long strangerId;
     private long requesterSlotId;
     private long inviteeSlotId;
 
     @BeforeEach
-    void setUp() {
-        var dataSource = new DriverManagerDataSource("jdbc:h2:mem:meetups;DB_CLOSE_DELAY=-1;MODE=MySQL", "sa", "");
-        jdbcTemplate = new JdbcTemplate(dataSource);
-        jdbcTemplate.execute("DROP TABLE IF EXISTS meetup_events");
-        jdbcTemplate.execute("DROP TABLE IF EXISTS user_availability_slots");
-        jdbcTemplate.execute("DROP TABLE IF EXISTS user_friends");
-        jdbcTemplate.execute("DROP TABLE IF EXISTS users");
-        jdbcTemplate.execute("""
-                CREATE TABLE users (
-                    user_id BIGINT AUTO_INCREMENT PRIMARY KEY,
-                    username VARCHAR(30) NOT NULL UNIQUE,
-                    active BOOLEAN NOT NULL DEFAULT TRUE,
-                    is_group BOOLEAN NOT NULL DEFAULT FALSE
-                )
-                """);
-        jdbcTemplate.execute("""
-                CREATE TABLE user_friends (
-                    user_id BIGINT NOT NULL,
-                    friend_user_id BIGINT NOT NULL,
-                    PRIMARY KEY (user_id, friend_user_id),
-                    CHECK (user_id < friend_user_id)
-                )
-                """);
-        jdbcTemplate.execute("""
-                CREATE TABLE user_availability_slots (
-                    slot_id BIGINT AUTO_INCREMENT PRIMARY KEY,
-                    user_id BIGINT NOT NULL,
-                    meeting_id BIGINT NOT NULL,
-                    start_time TIMESTAMP NOT NULL,
-                    end_time TIMESTAMP NOT NULL,
-                    priority TINYINT NOT NULL,
-                    source VARCHAR(20) NOT NULL
-                )
-                """);
-        jdbcTemplate.execute("""
-                CREATE TABLE meetup_events (
-                    meetup_id BIGINT AUTO_INCREMENT PRIMARY KEY,
-                    requester_id BIGINT NOT NULL,
-                    invitee_id BIGINT NOT NULL,
-                    requester_availability_slot_id BIGINT,
-                    invitee_availability_slot_id BIGINT,
-                    requester_availability_meeting_id BIGINT,
-                    invitee_availability_meeting_id BIGINT,
-                    requester_priority TINYINT,
-                    invitee_priority TINYINT,
-                    requester_source VARCHAR(20),
-                    invitee_source VARCHAR(20),
-                    start_time TIMESTAMP NOT NULL,
-                    duration_minutes INTEGER NOT NULL,
-                    status VARCHAR(12) NOT NULL,
-                    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-                )
-                """);
-        jdbcTemplate.update("INSERT INTO users (username) VALUES ('alice'), ('bob'), ('eve')");
-        jdbcTemplate.update("INSERT INTO user_friends (user_id, friend_user_id) VALUES (1, 2)");
+    void setUp() throws Exception {
+        requesterId = insertPersonalUser("alice");
+        inviteeId = insertPersonalUser("bob");
+        strangerId = insertPersonalUser("eve");
+        new MysqlFriendDao(jdbcTemplate).addFriend(requesterId, inviteeId);
         startTime = LocalDateTime.now().plusDays(2).withSecond(0).withNano(0);
-        requesterSlotId = addSlot(1, 71, startTime.minusHours(2), startTime.plusHours(2), 4, "manual");
-        inviteeSlotId = addSlot(2, 72, startTime.minusHours(1), startTime.plusHours(3), 2, "ics_import");
+        requesterSlotId = addSlot(requesterId, insertMeeting(requesterId),
+                startTime.minusHours(2), startTime.plusHours(2), 4, "manual");
+        inviteeSlotId = addSlot(inviteeId, insertMeeting(inviteeId),
+                startTime.minusHours(1), startTime.plusHours(3), 2, "ics_import");
 
         scheduledMeetingDao = new MysqlScheduledMeetingDao(jdbcTemplate,
-                new TransactionTemplate(new DataSourceTransactionManager(dataSource)));
+                transactionTemplate());
     }
 
     @Test
     void acceptingConsumesOnlyBookedTimeAndEitherParticipantCanCancelToRestoreIt() throws Exception {
-        addSlot(1, 73, startTime.plusMinutes(10), startTime.plusMinutes(30), 5, "manual");
-        addSlot(2, 74, startTime.plusMinutes(20), startTime.plusMinutes(40), 1, "ics_import");
-        ScheduledMeeting requested = scheduledMeetingDao.request(1, 2, requesterSlotId, inviteeSlotId,
+        addSlot(requesterId, insertMeeting(requesterId), startTime.plusMinutes(10), startTime.plusMinutes(30),
+                5, "manual");
+        addSlot(inviteeId, insertMeeting(inviteeId), startTime.plusMinutes(20), startTime.plusMinutes(40),
+                1, "ics_import");
+        ScheduledMeeting requested = scheduledMeetingDao.request(requesterId, inviteeId,
+                requesterSlotId, inviteeSlotId,
                 startTime, 90);
 
         assertEquals("PENDING", requested.status());
-        assertEquals(2, countSlots(1));
-        assertEquals(2, countSlots(2));
+        assertEquals(2, countSlots(requesterId));
+        assertEquals(2, countSlots(inviteeId));
 
-        ScheduledMeeting confirmed = scheduledMeetingDao.accept(requested.meetup_id(), 2);
+        ScheduledMeeting confirmed = scheduledMeetingDao.accept(requested.meetup_id(), inviteeId);
 
         assertEquals("CONFIRMED", confirmed.status());
-        assertSlots(1, List.of(startTime.minusHours(2), startTime.plusMinutes(90)),
+        assertSlots(requesterId, List.of(startTime.minusHours(2), startTime.plusMinutes(90)),
                 List.of(startTime, startTime.plusHours(2)));
-        assertSlots(2, List.of(startTime.minusHours(1), startTime.plusMinutes(90)),
+        assertSlots(inviteeId, List.of(startTime.minusHours(1), startTime.plusMinutes(90)),
                 List.of(startTime, startTime.plusHours(3)));
         assertEquals(0, jdbcTemplate.queryForObject("""
                 SELECT COUNT(*) FROM user_availability_slots
-                 WHERE user_id IN (1, 2) AND start_time < ? AND end_time > ?
-                """, Integer.class, startTime.plusMinutes(90), startTime));
+                 WHERE user_id IN (?, ?) AND start_time < ? AND end_time > ?
+                """, Integer.class, requesterId, inviteeId, startTime.plusMinutes(90), startTime));
 
-        ScheduledMeeting cancelled = scheduledMeetingDao.cancel(requested.meetup_id(), 1);
+        ScheduledMeeting cancelled = scheduledMeetingDao.cancel(requested.meetup_id(), requesterId);
 
         assertEquals("CANCELLED", cancelled.status());
-        assertEquals(3, countSlots(1));
-        assertEquals(3, countSlots(2));
-        assertEquals(0, scheduledMeetingDao.findForUser(1).size());
+        assertEquals(3, countSlots(requesterId));
+        assertEquals(3, countSlots(inviteeId));
+        assertEquals(0, scheduledMeetingDao.findForUser(requesterId).size());
         assertEquals(1, jdbcTemplate.queryForObject("""
                 SELECT COUNT(*) FROM user_availability_slots
-                 WHERE user_id = 1 AND start_time = ? AND end_time = ?
-                """, Integer.class, startTime, startTime.plusMinutes(90)));
+                 WHERE user_id = ? AND start_time = ? AND end_time = ?
+                """, Integer.class, requesterId, startTime, startTime.plusMinutes(90)));
         assertEquals(1, jdbcTemplate.queryForObject("""
                 SELECT COUNT(*) FROM user_availability_slots
-                 WHERE user_id = 2 AND start_time = ? AND end_time = ?
-                """, Integer.class, startTime, startTime.plusMinutes(90)));
+                 WHERE user_id = ? AND start_time = ? AND end_time = ?
+                """, Integer.class, inviteeId, startTime, startTime.plusMinutes(90)));
     }
 
     @Test
     void inviteeCanDeclineWithoutChangingEitherAvailability() throws Exception {
-        ScheduledMeeting requested = scheduledMeetingDao.request(1, 2, requesterSlotId, inviteeSlotId,
+        ScheduledMeeting requested = scheduledMeetingDao.request(requesterId, inviteeId,
+                requesterSlotId, inviteeSlotId,
                 startTime, 60);
 
-        assertThrows(BadRequestException.class, () -> scheduledMeetingDao.accept(requested.meetup_id(), 1));
-        assertEquals("DECLINED", scheduledMeetingDao.decline(requested.meetup_id(), 2).status());
-        assertEquals(1, countSlots(1));
-        assertEquals(1, countSlots(2));
+        assertThrows(BadRequestException.class,
+                () -> scheduledMeetingDao.accept(requested.meetup_id(), requesterId));
+        assertEquals("DECLINED", scheduledMeetingDao.decline(requested.meetup_id(), inviteeId).status());
+        assertEquals(1, countSlots(requesterId));
+        assertEquals(1, countSlots(inviteeId));
+    }
+
+    @Test
+    void rejectsStateTransitionsAfterARequestWasDeclined() throws Exception {
+        ScheduledMeeting requested = scheduledMeetingDao.request(
+                requesterId, inviteeId, requesterSlotId, inviteeSlotId, startTime, 60);
+
+        assertEquals("DECLINED", scheduledMeetingDao.decline(requested.meetup_id(), inviteeId).status());
+        assertThrows(BadRequestException.class,
+                () -> scheduledMeetingDao.accept(requested.meetup_id(), inviteeId));
+        assertThrows(BadRequestException.class,
+                () -> scheduledMeetingDao.decline(requested.meetup_id(), inviteeId));
+        assertThrows(BadRequestException.class,
+                () -> scheduledMeetingDao.cancel(requested.meetup_id(), requesterId));
+        assertEquals("DECLINED", jdbcTemplate.queryForObject(
+                "SELECT status FROM meetup_events WHERE meetup_id = ?", String.class, requested.meetup_id()));
     }
 
     @Test
     void eitherParticipantCanCancelAnUnconfirmedRequest() throws Exception {
-        ScheduledMeeting requested = scheduledMeetingDao.request(1, 2, requesterSlotId, inviteeSlotId,
+        ScheduledMeeting requested = scheduledMeetingDao.request(requesterId, inviteeId,
+                requesterSlotId, inviteeSlotId,
                 startTime, 60);
 
-        assertEquals("CANCELLED", scheduledMeetingDao.cancel(requested.meetup_id(), 2).status());
-        assertEquals(1, countSlots(1));
-        assertEquals(1, countSlots(2));
-        assertEquals(0, scheduledMeetingDao.findForUser(2).size());
+        assertEquals("CANCELLED", scheduledMeetingDao.cancel(requested.meetup_id(), inviteeId).status());
+        assertEquals(1, countSlots(requesterId));
+        assertEquals(1, countSlots(inviteeId));
+        assertEquals(0, scheduledMeetingDao.findForUser(inviteeId).size());
     }
 
     @Test
     void requestsRequireFriendshipAndValidateExplicitSlots() {
         assertThrows(BadRequestException.class,
-                () -> scheduledMeetingDao.request(1, 3, requesterSlotId, inviteeSlotId, startTime, 60));
+                () -> scheduledMeetingDao.request(requesterId, strangerId,
+                        requesterSlotId, inviteeSlotId, startTime, 60));
         assertThrows(BadRequestException.class,
-                () -> scheduledMeetingDao.request(1, 2, requesterSlotId, inviteeSlotId,
+                () -> scheduledMeetingDao.request(requesterId, inviteeId, requesterSlotId, inviteeSlotId,
                         startTime.minusHours(3), 60));
         assertEquals(0, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM meetup_events", Integer.class));
     }
 
     @Test
     void requestAutomaticallyAssociatesSlotsWhenNoneWereSelected() throws Exception {
-        ScheduledMeeting requested = scheduledMeetingDao.request(1, 2, startTime, 60);
+        ScheduledMeeting requested = scheduledMeetingDao.request(requesterId, inviteeId, startTime, 60);
 
         assertEquals(Long.valueOf(requesterSlotId), requested.requester_availability_slot_id());
         assertEquals(Long.valueOf(inviteeSlotId), requested.invitee_availability_slot_id());
+        assertEquals(List.of(requested), scheduledMeetingDao.findForUser(requesterId));
+        assertEquals(List.of(requested), scheduledMeetingDao.findForUser(inviteeId));
+    }
+
+    @Test
+    void doesNotAllowAcceptingAnOverlappingConfirmedMeetup() throws Exception {
+        ScheduledMeeting confirmedRequest = scheduledMeetingDao.request(
+                requesterId, inviteeId, startTime, 90);
+        scheduledMeetingDao.accept(confirmedRequest.meetup_id(), inviteeId);
+
+        ScheduledMeeting overlappingRequest = scheduledMeetingDao.request(
+                inviteeId, requesterId, startTime.plusMinutes(30), 30);
+
+        assertThrows(BadRequestException.class,
+                () -> scheduledMeetingDao.accept(overlappingRequest.meetup_id(), requesterId));
+        assertEquals("PENDING", scheduledMeetingDao.findForUser(requesterId).stream()
+                .filter(meeting -> meeting.meetup_id().equals(overlappingRequest.meetup_id()))
+                .findFirst().orElseThrow().status());
     }
 
     @Test
     void meetingCanBeRequestedConfirmedAndCancelledWithoutAvailabilitySlots() throws Exception {
         jdbcTemplate.update("DELETE FROM user_availability_slots");
 
-        ScheduledMeeting requested = scheduledMeetingDao.request(1, 2, startTime, 60);
+        ScheduledMeeting requested = scheduledMeetingDao.request(requesterId, inviteeId, startTime, 60);
 
         assertEquals("PENDING", requested.status());
         assertNull(requested.requester_availability_slot_id());
         assertNull(requested.invitee_availability_slot_id());
-        assertEquals("CONFIRMED", scheduledMeetingDao.accept(requested.meetup_id(), 2).status());
-        assertEquals("CANCELLED", scheduledMeetingDao.cancel(requested.meetup_id(), 1).status());
-        assertEquals(0, countSlots(1));
-        assertEquals(0, countSlots(2));
+        assertEquals("CONFIRMED", scheduledMeetingDao.accept(requested.meetup_id(), inviteeId).status());
+        assertEquals("CANCELLED", scheduledMeetingDao.cancel(requested.meetup_id(), requesterId).status());
+        assertEquals(0, countSlots(requesterId));
+        assertEquals(0, countSlots(inviteeId));
     }
 
     private long addSlot(long userId, long meetingId, LocalDateTime start, LocalDateTime end,
-                         int priority, String source) {
-        jdbcTemplate.update("""
-                INSERT INTO user_availability_slots
-                    (user_id, meeting_id, start_time, end_time, priority, source)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """, userId, meetingId, start, end, priority, source);
-        return jdbcTemplate.queryForObject("SELECT MAX(slot_id) FROM user_availability_slots", Long.class);
+                         int priority, String source) throws Exception {
+        UserAvailabilitySlot slot = new MysqlUserAvailabilitySlotDao(jdbcTemplate).create(
+                new UserAvailabilitySlot(null, userId, meetingId, start, end, priority, source));
+        return slot.slot_id();
     }
 
     private int countSlots(long userId) {

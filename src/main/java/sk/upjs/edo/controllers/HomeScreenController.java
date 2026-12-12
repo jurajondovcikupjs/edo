@@ -134,7 +134,7 @@ public class HomeScreenController {
     }
 
     private Settings defaults() {
-        return new Settings(user.user_id(), "sk", "system", "blue", true);
+        return new Settings(user.user_id(), SettingsPresentation.systemLanguageCode(), "system", "blue", true);
     }
 
     private void updateText() {

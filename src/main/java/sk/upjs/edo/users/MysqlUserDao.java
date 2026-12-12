@@ -156,6 +156,7 @@ public class MysqlUserDao implements UserDao {
                 SELECT user_id, username, name, email, created_at, active, is_group
                  FROM users
                  WHERE active = TRUE
+                   AND is_group = FALSE
                    AND user_id <> ?
                    AND LOWER(username) LIKE ? ESCAPE '!'
                  ORDER BY username

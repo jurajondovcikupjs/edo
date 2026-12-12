@@ -21,7 +21,7 @@ public class EdoApp extends Application {
         Parent rootPane = loader.load();
 
         var scene = new Scene(rootPane);
-        stage.setTitle("Prihlásenie");
+        stage.setTitle(SettingsPresentation.text(SettingsPresentation.systemLanguageCode(), "login.title"));
         stage.setScene(scene);
         applyWindowIcon(stage);
         stage.show();

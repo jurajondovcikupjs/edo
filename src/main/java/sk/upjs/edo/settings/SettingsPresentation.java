@@ -429,6 +429,18 @@ public final class SettingsPresentation {
         return language.getOrDefault(key, TEXT.get("sk").getOrDefault(key, key));
     }
 
+    public static String systemLanguageCode() {
+        return defaultLanguageCode(Locale.getDefault());
+    }
+
+    public static String defaultLanguageCode(Locale locale) {
+        String languageCode = locale == null ? "" : locale.getLanguage().toLowerCase(Locale.ROOT);
+        return switch (languageCode) {
+            case "sk", "en", "de", "cs" -> languageCode;
+            default -> "sk";
+        };
+    }
+
     public static String languageName(String languageCode) {
         return switch (languageCode == null ? "" : languageCode) {
             case "en" -> "English";

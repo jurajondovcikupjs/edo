@@ -2,6 +2,8 @@ package sk.upjs.edo.settings;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Locale;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -34,5 +36,15 @@ class SettingsPresentationTest {
         String resolved = SettingsPresentation.resolveAppliedThemeCode("system");
         assertTrue("light".equals(resolved) || "dark".equals(resolved));
         assertEquals("theme-" + resolved, SettingsPresentation.themeStyleClass("system"));
+    }
+
+    @Test
+    void selectsSupportedSystemLanguagesAndFallsBackToSlovak() {
+        assertEquals("sk", SettingsPresentation.defaultLanguageCode(Locale.forLanguageTag("sk-SK")));
+        assertEquals("en", SettingsPresentation.defaultLanguageCode(Locale.forLanguageTag("en-US")));
+        assertEquals("de", SettingsPresentation.defaultLanguageCode(Locale.forLanguageTag("de-DE")));
+        assertEquals("cs", SettingsPresentation.defaultLanguageCode(Locale.forLanguageTag("cs-CZ")));
+        assertEquals("sk", SettingsPresentation.defaultLanguageCode(Locale.forLanguageTag("fr-FR")));
+        assertEquals("sk", SettingsPresentation.defaultLanguageCode(null));
     }
 }
