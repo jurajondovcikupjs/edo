@@ -14,10 +14,10 @@
 
 <TabPane prefHeight="620.0" prefWidth="430.0" tabClosingPolicy="UNAVAILABLE" tabMinWidth="180.0" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="sk.upjs.edo.controllers.LoginController">
     <tabs>
-        <Tab closable="false" text="Prihlásenie">
+        <Tab fx:id="loginTab" closable="false" text="Prihlásenie">
             <content>
                 <VBox alignment="CENTER" spacing="15.0" style="-fx-background-color: #f4f4f9; -fx-padding: 30;">
-                    <Label text="Prihlásenie">
+                    <Label fx:id="loginHeading" text="Prihlásenie">
                         <font>
                             <Font name="System Bold" size="24.0" />
                         </font>
@@ -27,14 +27,14 @@
                     </Label>
 
                     <VBox spacing="5.0">
-                        <Label text="Email:" textFill="#555555" />
+                        <Label fx:id="emailLabel" text="Email:" textFill="#555555" />
                         <TextField fx:id="usernameField" promptText="Zadajte e-mail" style="-fx-pref-height: 35; -fx-background-radius: 5;" />
                     </VBox>
 
                     <VBox spacing="5.0">
-                        <Label text="Heslo:" textFill="#555555" />
+                        <Label fx:id="passwordLabel" text="Heslo:" textFill="#555555" />
                         <PasswordField fx:id="passwordField" promptText="Zadajte heslo" style="-fx-pref-height: 35; -fx-background-radius: 5;" />
-                        <Hyperlink alignment="CENTER_RIGHT" contentDisplay="RIGHT" onAction="#handleForgotPassword" prefHeight="24.0" prefWidth="105.0" style="-fx-text-fill: #6c757d; -fx-underline: false;" text="Zabudli ste heslo?" textAlignment="RIGHT" />
+                        <Hyperlink fx:id="forgotPasswordLink" alignment="CENTER_RIGHT" contentDisplay="RIGHT" onAction="#handleForgotPassword" prefHeight="24.0" prefWidth="150.0" style="-fx-text-fill: #6c757d; -fx-underline: false;" text="Zabudli ste heslo?" textAlignment="RIGHT" />
                     </VBox>
 
                     <Button fx:id="loginButton" maxWidth="Infinity" onAction="#handleLoginAction" style="-fx-background-color: #007bff; -fx-text-fill: white; -fx-font-weight: bold; -fx-pref-height: 40; -fx-background-radius: 5; -fx-cursor: hand;" text="Prihlásiť sa" />
@@ -42,9 +42,9 @@
                 </VBox>
             </content>
         </Tab>
-        <Tab closable="false" text="Vytvoriť účet">
+        <Tab fx:id="registerTab" closable="false" text="Vytvoriť účet">
             <content>
-                <fx:include source="Register.fxml" />
+                <fx:include fx:id="registerForm" source="Register.fxml" />
             </content>
         </Tab>
     </tabs>

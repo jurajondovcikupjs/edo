@@ -3,6 +3,7 @@ package sk.upjs.edo.settings;
 import org.junit.jupiter.api.Test;
 
 import java.util.Locale;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -13,6 +14,23 @@ class SettingsPresentationTest {
     void translatesLabelsAndThemeOptions() {
         assertEquals("Settings", SettingsPresentation.text("en", "settings.title"));
         assertEquals("Dunkel", SettingsPresentation.themeLabel("dark", "de"));
+    }
+
+    @Test
+    void keepsTranslationCatalogsCompleteAndCorrectlySeparated() {
+        Set<String> slovakKeys = SettingsPresentation.translationKeys("sk");
+        for (String language : new String[]{"en", "de", "cs"}) {
+            assertEquals(slovakKeys, SettingsPresentation.translationKeys(language), language);
+        }
+
+        assertEquals("Dostupnosť", SettingsPresentation.text("sk", "availability.title"));
+        assertEquals("Dostupnost", SettingsPresentation.text("cs", "availability.title"));
+        assertEquals("Importovať .ics", SettingsPresentation.text("sk", "availability.import"));
+        assertEquals("Importovat .ics", SettingsPresentation.text("cs", "availability.import"));
+        assertEquals("Sign in", SettingsPresentation.text("en", "login.tab"));
+        assertEquals("Přihlášení", SettingsPresentation.text("cs", "login.tab"));
+        assertEquals("All fields are required.", SettingsPresentation.text("en", "register.requiredFields"));
+        assertEquals("Všetky polia sú povinné.", SettingsPresentation.text("sk", "register.requiredFields"));
     }
 
     @Test

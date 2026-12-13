@@ -6,6 +6,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.stage.Stage;
+import sk.upjs.edo.controllers.LoginController;
 import sk.upjs.edo.settings.SettingsPresentation;
 
 import java.io.IOException;
@@ -19,6 +20,8 @@ public class EdoApp extends Application {
     public void start(Stage stage) throws Exception {
         var loader = new FXMLLoader(getClass().getResource("/sk/upjs/edo/LogInScreen.fxml"));
         Parent rootPane = loader.load();
+        LoginController controller = loader.getController();
+        controller.setLanguageCode(SettingsPresentation.systemLanguageCode());
 
         var scene = new Scene(rootPane);
         stage.setTitle(SettingsPresentation.text(SettingsPresentation.systemLanguageCode(), "login.title"));
@@ -51,6 +54,8 @@ public class EdoApp extends Application {
     public static void showLoginScreen(Stage stage, String languageCode) throws IOException {
         var loader = new FXMLLoader(EdoApp.class.getResource("/sk/upjs/edo/LogInScreen.fxml"));
         Parent rootPane = loader.load();
+        LoginController controller = loader.getController();
+        controller.setLanguageCode(languageCode);
         stage.setScene(new Scene(rootPane));
         stage.setTitle(SettingsPresentation.text(languageCode, "login.title"));
         stage.setMinWidth(0);

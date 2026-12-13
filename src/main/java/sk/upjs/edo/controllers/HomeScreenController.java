@@ -156,6 +156,9 @@ public class HomeScreenController {
         if (meetingsButton != null) {
             meetingsButton.setText(SettingsPresentation.text(language, "home.meetingsButton"));
         }
+        if (settingsButton != null) {
+            settingsButton.setText(SettingsPresentation.text(language, "home.settings"));
+        }
         if (logoutButton != null) {
             logoutButton.setText(SettingsPresentation.text(language, "auth.logout"));
         }

@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 public final class SettingsPresentation {
@@ -13,7 +14,26 @@ public final class SettingsPresentation {
     private static final Map<String, Map<String, String>> TEXT = Map.of(
             "sk", translations(
                     "home.title", "Domov", "home.welcome", "Vitajte, %s", "home.settings", "Nastavenia",
-                    "login.title", "Prihlásenie", "auth.logout", "Odhlásiť sa",
+                    "login.title", "Prihlásenie", "login.tab", "Prihlásenie",
+                    "login.heading", "Prihlásenie", "login.emailLabel", "E-mail:",
+                    "login.emailPrompt", "Zadajte e-mail", "login.passwordLabel", "Heslo:",
+                    "login.passwordPrompt", "Zadajte heslo", "login.forgotPassword", "Zabudli ste heslo?",
+                    "login.submit", "Prihlásiť sa", "login.invalidCredentials", "Nesprávny e-mail alebo heslo.",
+                    "login.databaseFailed", "Nepodarilo sa pripojiť k databáze.",
+                    "login.homeOpenFailed", "Nepodarilo sa otvoriť domovskú obrazovku.",
+                    "register.tab", "Vytvoriť účet", "register.heading", "Vytvorenie účtu",
+                    "register.nameLabel", "Meno:", "register.namePrompt", "Zadajte vaše meno",
+                    "register.usernameLabel", "Používateľské meno:",
+                    "register.usernamePrompt", "3–30 písmen, číslic alebo _",
+                    "register.emailLabel", "E-mail:", "register.emailPrompt", "napr. jana@example.com",
+                    "register.passwordLabel", "Heslo:", "register.passwordPrompt", "Aspoň 8 znakov",
+                    "register.confirmPasswordLabel", "Potvrdenie hesla:",
+                    "register.confirmPasswordPrompt", "Zopakujte heslo", "register.submit", "Vytvoriť účet",
+                    "register.requiredFields", "Všetky polia sú povinné.",
+                    "register.passwordMismatch", "Heslá sa nezhodujú.",
+                    "register.success", "Registrácia úspešná!",
+                    "register.failed", "Registrácia zlyhala. Skontrolujte údaje a skúste znova.",
+                    "auth.logout", "Odhlásiť sa",
                     "auth.logoutFailed", "Nepodarilo sa odhlásiť.",
                     "home.notLoggedIn", "Používateľ nie je prihlásený.",
                     "home.settingsOpenFailed", "Nepodarilo sa otvoriť nastavenia",
@@ -128,28 +148,30 @@ public final class SettingsPresentation {
                     "availability.noSlotsDay", "Bez voľných slotov",
                     "availability.customOutsideRange", "Vlastný slot musí byť v zvolenom rozsahu dátumov.",
                     "availability.invalidSlotTime", "Zadajte platné časy vo formáte HH:mm.",
-                    "availability.title", "Dostupnost",
-                    "availability.hint", "Importujte .ics kalendář (obsazené termíny). Volné sloty se spočítají ve zvoleném okně a můžete je upravit.",
-                    "availability.import", "Importovat .ics",
-                    "availability.add", "Přidat slot",
-                    "availability.remove", "Odebrat",
-                    "availability.confirm", "Potvrdit",
-                    "availability.cancel", "Zrušit",
-                    "availability.start", "Začátek",
-                    "availability.end", "Konec",
-                    "availability.priority", "Závažnost (1-5)",
-                    "availability.windowRequired", "Vyberte začátek a konec okna.",
-                    "availability.noFreeSlots", "Ve zvoleném okně nebyly nalezeny volné sloty.",
-                    "availability.parsed", "Načteno %d obsazených událostí, vygenerováno %d volných slotů.",
-                    "availability.parseFailed", "Nepodařilo se načíst .ics",
-                    "availability.noSlots", "Přidejte alespoň jeden slot.",
-                    "availability.invalidSlot", "Každý slot musí mít platný začátek a konec.",
-                    "availability.saveFailed", "Nepodařilo se uložit sloty",
                     "accent.blue", "Modrá", "accent.green", "Zelená", "accent.red", "Červená",
                     "accent.purple", "Fialová"),
             "en", translations(
                     "home.title", "Home", "home.welcome", "Welcome, %s", "home.settings", "Settings",
-                    "login.title", "Sign in", "auth.logout", "Log out",
+                    "login.title", "Sign in", "login.tab", "Sign in", "login.heading", "Sign in",
+                    "login.emailLabel", "Email:", "login.emailPrompt", "Enter your email",
+                    "login.passwordLabel", "Password:", "login.passwordPrompt", "Enter your password",
+                    "login.forgotPassword", "Forgot password?", "login.submit", "Sign in",
+                    "login.invalidCredentials", "Incorrect email or password.",
+                    "login.databaseFailed", "Could not connect to the database.",
+                    "login.homeOpenFailed", "Could not open the home screen.",
+                    "register.tab", "Create account", "register.heading", "Create an account",
+                    "register.nameLabel", "Name:", "register.namePrompt", "Enter your name",
+                    "register.usernameLabel", "Username:",
+                    "register.usernamePrompt", "3–30 letters, digits, or _",
+                    "register.emailLabel", "Email:", "register.emailPrompt", "e.g. alex@example.com",
+                    "register.passwordLabel", "Password:", "register.passwordPrompt", "At least 8 characters",
+                    "register.confirmPasswordLabel", "Confirm password:",
+                    "register.confirmPasswordPrompt", "Enter your password again", "register.submit", "Create account",
+                    "register.requiredFields", "All fields are required.",
+                    "register.passwordMismatch", "Passwords do not match.",
+                    "register.success", "Registration successful!",
+                    "register.failed", "Registration failed. Check your details and try again.",
+                    "auth.logout", "Log out",
                     "auth.logoutFailed", "Could not log out.",
                     "home.notLoggedIn", "No user is signed in.",
                     "home.settingsOpenFailed", "Could not open settings",
@@ -268,7 +290,26 @@ public final class SettingsPresentation {
                     "accent.purple", "Purple"),
             "de", translations(
                     "home.title", "Startseite", "home.welcome", "Willkommen, %s", "home.settings", "Einstellungen",
-                    "login.title", "Anmelden", "auth.logout", "Abmelden",
+                    "login.title", "Anmelden", "login.tab", "Anmelden", "login.heading", "Anmelden",
+                    "login.emailLabel", "E-Mail:", "login.emailPrompt", "E-Mail-Adresse eingeben",
+                    "login.passwordLabel", "Passwort:", "login.passwordPrompt", "Passwort eingeben",
+                    "login.forgotPassword", "Passwort vergessen?", "login.submit", "Anmelden",
+                    "login.invalidCredentials", "E-Mail-Adresse oder Passwort ist falsch.",
+                    "login.databaseFailed", "Verbindung zur Datenbank fehlgeschlagen.",
+                    "login.homeOpenFailed", "Startseite konnte nicht geöffnet werden.",
+                    "register.tab", "Konto erstellen", "register.heading", "Konto erstellen",
+                    "register.nameLabel", "Name:", "register.namePrompt", "Namen eingeben",
+                    "register.usernameLabel", "Benutzername:",
+                    "register.usernamePrompt", "3–30 Buchstaben, Ziffern oder _",
+                    "register.emailLabel", "E-Mail:", "register.emailPrompt", "z. B. alex@example.com",
+                    "register.passwordLabel", "Passwort:", "register.passwordPrompt", "Mindestens 8 Zeichen",
+                    "register.confirmPasswordLabel", "Passwort bestätigen:",
+                    "register.confirmPasswordPrompt", "Passwort erneut eingeben", "register.submit", "Konto erstellen",
+                    "register.requiredFields", "Alle Felder sind erforderlich.",
+                    "register.passwordMismatch", "Die Passwörter stimmen nicht überein.",
+                    "register.success", "Registrierung erfolgreich!",
+                    "register.failed", "Registrierung fehlgeschlagen. Prüfen Sie Ihre Angaben und versuchen Sie es erneut.",
+                    "auth.logout", "Abmelden",
                     "auth.logoutFailed", "Abmelden fehlgeschlagen.",
                     "home.notLoggedIn", "Es ist kein Benutzer angemeldet.",
                     "home.settingsOpenFailed", "Einstellungen konnten nicht geöffnet werden",
@@ -388,7 +429,26 @@ public final class SettingsPresentation {
                     "accent.purple", "Lila"),
             "cs", translations(
                     "home.title", "Domů", "home.welcome", "Vítejte, %s", "home.settings", "Nastavení",
-                    "login.title", "Přihlášení", "auth.logout", "Odhlásit se",
+                    "login.title", "Přihlášení", "login.tab", "Přihlášení", "login.heading", "Přihlášení",
+                    "login.emailLabel", "E-mail:", "login.emailPrompt", "Zadejte e-mail",
+                    "login.passwordLabel", "Heslo:", "login.passwordPrompt", "Zadejte heslo",
+                    "login.forgotPassword", "Zapomněli jste heslo?", "login.submit", "Přihlásit se",
+                    "login.invalidCredentials", "Nesprávný e-mail nebo heslo.",
+                    "login.databaseFailed", "Nepodařilo se připojit k databázi.",
+                    "login.homeOpenFailed", "Nepodařilo se otevřít domovskou obrazovku.",
+                    "register.tab", "Vytvořit účet", "register.heading", "Vytvoření účtu",
+                    "register.nameLabel", "Jméno:", "register.namePrompt", "Zadejte své jméno",
+                    "register.usernameLabel", "Uživatelské jméno:",
+                    "register.usernamePrompt", "3–30 písmen, číslic nebo _",
+                    "register.emailLabel", "E-mail:", "register.emailPrompt", "např. alex@example.com",
+                    "register.passwordLabel", "Heslo:", "register.passwordPrompt", "Alespoň 8 znaků",
+                    "register.confirmPasswordLabel", "Potvrzení hesla:",
+                    "register.confirmPasswordPrompt", "Zadejte heslo znovu", "register.submit", "Vytvořit účet",
+                    "register.requiredFields", "Všechna pole jsou povinná.",
+                    "register.passwordMismatch", "Hesla se neshodují.",
+                    "register.success", "Registrace byla úspěšná!",
+                    "register.failed", "Registrace se nezdařila. Zkontrolujte údaje a zkuste to znovu.",
+                    "auth.logout", "Odhlásit se",
                     "auth.logoutFailed", "Odhlášení se nezdařilo.",
                     "home.notLoggedIn", "Není přihlášen žádný uživatel.",
                     "home.settingsOpenFailed", "Nastavení se nepodařilo otevřít",
@@ -480,6 +540,23 @@ public final class SettingsPresentation {
                     "availability.chooseSuggestion", "Nejprve vyberte navržené okno.",
                     "availability.suggestionAdded", "Navržené okno bylo přidáno do dostupnosti.",
                     "availability.commonSearchFailed", "Společnou dostupnost se nepodařilo vypočítat.",
+                    "availability.title", "Dostupnost",
+                    "availability.hint", "Importujte kalendář .ics (obsazené události). Volné časové úseky se vypočítají ve zvoleném rozsahu a můžete je upravit.",
+                    "availability.import", "Importovat .ics",
+                    "availability.add", "Přidat časový úsek",
+                    "availability.remove", "Odebrat",
+                    "availability.confirm", "Potvrdit",
+                    "availability.cancel", "Zrušit",
+                    "availability.start", "Začátek",
+                    "availability.end", "Konec",
+                    "availability.priority", "Priorita (1–5)",
+                    "availability.windowRequired", "Vyberte začátek a konec rozsahu.",
+                    "availability.noFreeSlots", "Ve zvoleném rozsahu nebyly nalezeny žádné volné časové úseky.",
+                    "availability.parsed", "Načteno %d obsazených událostí, vytvořeno %d volných časových úseků.",
+                    "availability.parseFailed", "Nepodařilo se načíst soubor .ics.",
+                    "availability.noSlots", "Přidejte alespoň jeden časový úsek.",
+                    "availability.invalidSlot", "Každý časový úsek musí mít platný začátek a konec.",
+                    "availability.saveFailed", "Nepodařilo se uložit časové úseky.",
                     "availability.edit", "Upravit", "availability.editTitle", "Upravit slot",
                     "availability.addTitle", "Přidat vlastní slot",
                     "availability.startDate", "Datum začátku", "availability.startTime", "Čas začátku",
@@ -499,6 +576,10 @@ public final class SettingsPresentation {
                 ? TEXT.get("sk")
                 : TEXT.getOrDefault(languageCode, TEXT.get("sk"));
         return language.getOrDefault(key, TEXT.get("sk").getOrDefault(key, key));
+    }
+
+    static Set<String> translationKeys(String languageCode) {
+        return TEXT.getOrDefault(languageCode, TEXT.get("sk")).keySet();
     }
 
     public static String systemLanguageCode() {
@@ -675,7 +756,9 @@ public final class SettingsPresentation {
     private static Map<String, String> translations(String... values) {
         Map<String, String> translations = new HashMap<>();
         for (int i = 0; i < values.length; i += 2) {
-            translations.put(values[i], values[i + 1]);
+            if (translations.putIfAbsent(values[i], values[i + 1]) != null) {
+                throw new IllegalArgumentException("Duplicate translation key: " + values[i]);
+            }
         }
         return Map.copyOf(translations);
     }

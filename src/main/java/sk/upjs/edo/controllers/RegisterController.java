@@ -2,6 +2,7 @@ package sk.upjs.edo.controllers;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.paint.Color;
@@ -35,9 +36,54 @@ public class RegisterController {
     @FXML
     private Text infoText;
 
+    @FXML
+    private Label headingLabel;
+
+    @FXML
+    private Label nameLabel;
+
+    @FXML
+    private Label usernameLabel;
+
+    @FXML
+    private Label emailLabel;
+
+    @FXML
+    private Label passwordLabel;
+
+    @FXML
+    private Label confirmPasswordLabel;
+
     private final UserAuthenticationService authenticationService =
             Factory.INSTANCE.getUserAuthenticationService();
     private final SettingsDao settingsDao = Factory.INSTANCE.getSettingsDao();
+
+    private String languageCode = SettingsPresentation.systemLanguageCode();
+
+    @FXML
+    public void initialize() {
+        applyTexts();
+    }
+
+    public void setLanguageCode(String languageCode) {
+        this.languageCode = languageCode;
+        applyTexts();
+    }
+
+    private void applyTexts() {
+        headingLabel.setText(SettingsPresentation.text(languageCode, "register.heading"));
+        nameLabel.setText(SettingsPresentation.text(languageCode, "register.nameLabel"));
+        nameField.setPromptText(SettingsPresentation.text(languageCode, "register.namePrompt"));
+        usernameLabel.setText(SettingsPresentation.text(languageCode, "register.usernameLabel"));
+        usernameField.setPromptText(SettingsPresentation.text(languageCode, "register.usernamePrompt"));
+        emailLabel.setText(SettingsPresentation.text(languageCode, "register.emailLabel"));
+        emailField.setPromptText(SettingsPresentation.text(languageCode, "register.emailPrompt"));
+        passwordLabel.setText(SettingsPresentation.text(languageCode, "register.passwordLabel"));
+        passwordField.setPromptText(SettingsPresentation.text(languageCode, "register.passwordPrompt"));
+        confirmPasswordLabel.setText(SettingsPresentation.text(languageCode, "register.confirmPasswordLabel"));
+        confirmPasswordField.setPromptText(SettingsPresentation.text(languageCode, "register.confirmPasswordPrompt"));
+        registerButton.setText(SettingsPresentation.text(languageCode, "register.submit"));
+    }
 
     @FXML
     private void handleRegisterAction() {
@@ -49,13 +95,13 @@ public class RegisterController {
 
         if (name == null || name.isBlank() || username == null || username.isBlank()
                 || email == null || email.isBlank() || password == null || password.isEmpty()) {
-            infoText.setText("Všetky polia sú povinné!");
+            infoText.setText(SettingsPresentation.text(languageCode, "register.requiredFields"));
             infoText.setFill(Color.RED);
             return;
         }
 
         if (!password.equals(confirmPassword)) {
-            infoText.setText("Heslá sa nezhodujú!");
+            infoText.setText(SettingsPresentation.text(languageCode, "register.passwordMismatch"));
             infoText.setFill(Color.RED);
             return;
         }
@@ -66,10 +112,10 @@ public class RegisterController {
                     new Settings(createdUser.user_id(), SettingsPresentation.systemLanguageCode(),
                             "system", "blue", true));
 
-            infoText.setText("Registrácia úspešná!");
+            infoText.setText(SettingsPresentation.text(languageCode, "register.success"));
             infoText.setFill(Color.GREEN);
         } catch (Exception e) {
-            infoText.setText("Registrácia zlyhala. Skontrolujte údaje a skúste znova.");
+            infoText.setText(SettingsPresentation.text(languageCode, "register.failed"));
             infoText.setFill(Color.RED);
         }
     }
