@@ -3,7 +3,6 @@ package sk.upjs.edo.controllers;
 import javafx.fxml.FXML;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
-import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.Tab;
@@ -37,9 +36,6 @@ public class LoginController {
 
     @FXML
     private Label passwordLabel;
-
-    @FXML
-    private Hyperlink forgotPasswordLink;
 
     @FXML
     private TextField usernameField;
@@ -79,7 +75,6 @@ public class LoginController {
         usernameField.setPromptText(SettingsPresentation.text(languageCode, "login.emailPrompt"));
         passwordLabel.setText(SettingsPresentation.text(languageCode, "login.passwordLabel"));
         passwordField.setPromptText(SettingsPresentation.text(languageCode, "login.passwordPrompt"));
-        forgotPasswordLink.setText(SettingsPresentation.text(languageCode, "login.forgotPassword"));
         loginButton.setText(SettingsPresentation.text(languageCode, "login.submit"));
         if (registerFormController != null) {
             registerFormController.setLanguageCode(languageCode);
@@ -126,12 +121,6 @@ public class LoginController {
             infoText.setText(SettingsPresentation.text(languageCode, "login.homeOpenFailed"));
             infoText.setFill(Color.RED);
         }
-    }
-
-    @FXML
-    private void handleForgotPassword() {
-        // password recovery
-        System.out.println("Kliknuté na zabudnuté heslo");
     }
 
 }

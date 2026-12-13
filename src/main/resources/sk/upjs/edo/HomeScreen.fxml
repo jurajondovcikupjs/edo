@@ -8,6 +8,7 @@
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 <?import org.kordamp.ikonli.javafx.FontIcon?>
@@ -15,26 +16,40 @@
 <BorderPane prefHeight="700.0" prefWidth="1100.0" minHeight="600.0" minWidth="900.0" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="sk.upjs.edo.controllers.HomeScreenController">
 
     <top>
-        <HBox alignment="CENTER_LEFT" spacing="12.0" style="-fx-border-color: #dcdcdc; -fx-border-width: 0 0 1 0;">
-            <padding>
-                <Insets bottom="12.0" left="24.0" right="24.0" top="12.0" />
-            </padding>
-            <Label fx:id="homeTitle" text="Domov">
+        <StackPane>
+            <BorderPane style="-fx-border-color: #dcdcdc; -fx-border-width: 0 0 1 0;">
+                <padding>
+                    <Insets bottom="12.0" left="24.0" right="24.0" top="12.0" />
+                </padding>
+                <left>
+                    <HBox alignment="CENTER_LEFT" spacing="12.0">
+                        <Label fx:id="homeTitle" text="Domov">
+                            <font>
+                                <Font name="System Bold" size="20.0" />
+                            </font>
+                        </Label>
+                        <Label fx:id="welcomeLabel" text="Vitajte">
+                            <font>
+                                <Font size="16.0" />
+                            </font>
+                        </Label>
+                    </HBox>
+                </left>
+                <right>
+                    <HBox alignment="CENTER_RIGHT" spacing="12.0">
+                        <Button fx:id="friendsButton" onAction="#handleOpenFriends" text="Priatelia" />
+                        <Button fx:id="meetingsButton" onAction="#handleOpenMeetings" text="Stretnutia" />
+                        <Button fx:id="settingsButton" onAction="#handleOpenSettings" text="Nastavenia" />
+                        <Button fx:id="logoutButton" onAction="#handleLogout" text="Odhlásiť sa" />
+                    </HBox>
+                </right>
+            </BorderPane>
+            <Label fx:id="clockLabel" text="00:00:00">
                 <font>
-                    <Font name="System Bold" size="20.0" />
+                    <Font name="System Bold" size="16.0" />
                 </font>
             </Label>
-            <Label fx:id="welcomeLabel" text="Vitajte">
-                <font>
-                    <Font size="16.0" />
-                </font>
-            </Label>
-            <Region HBox.hgrow="ALWAYS" />
-            <Button fx:id="friendsButton" onAction="#handleOpenFriends" text="Priatelia" />
-            <Button fx:id="meetingsButton" onAction="#handleOpenMeetings" text="Stretnutia" />
-            <Button fx:id="settingsButton" onAction="#handleOpenSettings" text="Nastavenia" />
-            <Button fx:id="logoutButton" onAction="#handleLogout" text="Odhlásiť sa" />
-        </HBox>
+        </StackPane>
     </top>
 
     <center>
@@ -62,3 +77,4 @@
     </center>
 
 </BorderPane>
+

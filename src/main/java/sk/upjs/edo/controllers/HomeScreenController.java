@@ -1,5 +1,8 @@
 package sk.upjs.edo.controllers;
 
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -10,6 +13,8 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
+import javafx.stage.WindowEvent;
+import javafx.util.Duration;
 import org.kordamp.ikonli.javafx.FontIcon;
 import org.springframework.dao.EmptyResultDataAccessException;
 import sk.upjs.edo.EdoApp;
@@ -30,6 +35,8 @@ import sk.upjs.edo.users.GroupDao;
 import sk.upjs.edo.users.User;
 
 import java.io.IOException;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
@@ -38,6 +45,7 @@ import java.util.logging.Logger;
 public class HomeScreenController {
 
     private static final Logger LOGGER = Logger.getLogger(HomeScreenController.class.getName());
+    private static final DateTimeFormatter CLOCK_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
     private static final SettingsDao SETTINGS_DAO = Factory.INSTANCE.getSettingsDao();
     private static final UserAvailabilitySlotDao SLOT_DAO = Factory.INSTANCE.getUserAvailabilitySlotDao();
     private static final ScheduledMeetingDao MEETING_DAO = Factory.INSTANCE.getScheduledMeetingDao();
@@ -49,6 +57,9 @@ public class HomeScreenController {
 
     @FXML
     private Label welcomeLabel;
+
+    @FXML
+    private Label clockLabel;
 
     @FXML
     private Label statusLabel;
@@ -83,9 +94,25 @@ public class HomeScreenController {
     private List<ScheduledMeeting> currentMeetings = List.of();
     private List<AvailabilityCalendarEvent> currentGroupAvailabilityEvents = List.of();
     private UserAvailabilitySlot selectedSlot;
+    private Timeline clockTimeline;
 
     @FXML
     private void initialize() {
+        clockTimeline = new Timeline(new KeyFrame(Duration.seconds(1), event -> updateClock()));
+        clockTimeline.setCycleCount(Animation.INDEFINITE);
+        clockLabel.sceneProperty().addListener((observable, oldScene, scene) -> {
+            if (scene == null) {
+                clockTimeline.stop();
+                return;
+            }
+            scene.windowProperty().addListener((windowObservable, oldWindow, window) -> {
+                if (window != null) {
+                    window.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> clockTimeline.stop());
+                }
+            });
+        });
+        updateClock();
+        clockTimeline.play();
         statusLabel.getStyleClass().add("status-label");
         if (availabilityButton != null) {
             availabilityButton.getStyleClass().add("primary");
@@ -165,6 +192,10 @@ public class HomeScreenController {
         if (slotsHeaderLabel != null) {
             slotsHeaderLabel.setText(SettingsPresentation.text(language, "home.slotsHeader"));
         }
+    }
+
+    private void updateClock() {
+        clockLabel.setText(LocalTime.now().format(CLOCK_FORMAT));
     }
 
     @FXML
