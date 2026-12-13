@@ -100,3 +100,19 @@ A selected common window becomes an editable group availability draft and persis
 - Populate the editor with the selected common interval while preserving its edit/remove and manual-add actions.
 - Confirm the slot is stored for the group account and attributed to the acting member, without creating a scheduled meetup.
 - Add or extend integration coverage for selected-window persistence and rerun the available Maven test suite.
+
+### ✓ Step 4: Add group and friendship management
+Users can remove mutual friendships, manage group membership, and delete groups with creator-only authorization.
+
+- Persist the group creator on group accounts; update the schema and migration data for this not-yet-deployed project.
+- Add DAO operations and UI actions for removing mutual friendships and letting current group members add/remove their existing friends.
+- Allow groups to have one remaining member; automatically delete the group and its owned availability if its final member is removed.
+- Allow only the creator to explicitly delete a group; remove its memberships and group-owned availability safely after confirmation.
+- Localize all new UI text and cover authorization, persistence, and cleanup with tests.
+
+### ✓ Step 5: Manage saved group availability and suggestion choices
+Members can remove or adjust saved group availability, and a picked suggestion cannot be added twice.
+
+- Allow group members to select and remove saved group availability and update its priority/severity without changing personal availability.
+- After a suggested window is added to the draft selection, remove it from the suggestion picker; keep unrelated suggestions available.
+- Preserve group ownership and creator attribution, add translations, and cover persistence and picker behavior with tests.

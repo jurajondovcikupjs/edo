@@ -48,7 +48,10 @@ CREATE TABLE IF NOT EXISTS `users` (
                                        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                                        `active` BOOLEAN NOT NULL DEFAULT true,
                                        `is_group` BOOLEAN NOT NULL DEFAULT false,
-                                       PRIMARY KEY(`user_id`)
+                                       `group_creator_id` BIGINT NULL,
+                                       PRIMARY KEY(`user_id`),
+                                       CONSTRAINT `fk_users_group_creator` FOREIGN KEY (`group_creator_id`)
+                                           REFERENCES `users`(`user_id`) ON DELETE CASCADE
 );
 
 

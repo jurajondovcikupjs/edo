@@ -123,6 +123,14 @@ class MysqlUserDaoAuthenticationTest extends MysqlDaoTestSupport {
         assertThrows(
                 sk.upjs.edo.exceptions.NotFoundException.class,
                 () -> friendDao.addFriend(currentUser.user_id(), inactive.user_id()));
+
+        assertTrue(friendDao.removeFriend(friend.user_id(), currentUser.user_id()));
+        assertTrue(friendDao.findFriends(currentUser.user_id()).isEmpty());
+        assertTrue(friendDao.findFriends(friend.user_id()).isEmpty());
+        assertFalse(friendDao.removeFriend(currentUser.user_id(), friend.user_id()));
+        assertThrows(
+                sk.upjs.edo.exceptions.BadRequestException.class,
+                () -> friendDao.removeFriend(currentUser.user_id(), currentUser.user_id()));
     }
 
     @Test

@@ -37,6 +37,7 @@ import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -308,7 +309,14 @@ public class FriendsController {
                 makeSelectable(row, group);
                 Button scheduleButton = new Button(text("groups.scheduleButton"));
                 scheduleButton.setOnAction(event -> scheduleForGroup(group));
-                row.getChildren().add(scheduleButton);
+                Button manageMembersButton = new Button(text("groups.manageMembers"));
+                manageMembersButton.setOnAction(event -> manageGroupMembers(group));
+                row.getChildren().addAll(scheduleButton, manageMembersButton);
+                if (user.user_id().equals(groupDao.findCreatorId(group.user_id()))) {
+                    Button deleteGroupButton = new Button(text("groups.deleteButton"));
+                    deleteGroupButton.setOnAction(event -> deleteGroup(group));
+                    row.getChildren().add(deleteGroupButton);
+                }
                 groupsContainer.getChildren().add(row);
             });
         } catch (RuntimeException e) {
@@ -326,7 +334,174 @@ public class FriendsController {
         row.setStyle("-fx-alignment: center-left; -fx-padding: 6 0 6 0;");
         HBox.setHgrow(identity, Priority.ALWAYS);
         makeSelectable(row, selectableUser);
+        Button removeButton = new Button(text("friends.removeButton"));
+        removeButton.setOnAction(event -> removeFriend(selectableUser));
+        row.getChildren().add(removeButton);
         return row;
+    }
+
+    private void removeFriend(User friend) {
+        String username = "@" + friend.username();
+        if (!confirmAction(text("friends.removeTitle"),
+                text("friends.removeConfirm").formatted(username), text("friends.removeButton"))) {
+            return;
+        }
+        try {
+            boolean removed = friendDao.removeFriend(user.user_id(), friend.user_id());
+            loadFriends();
+            if (usernameSearchField.getText() != null && !usernameSearchField.getText().isBlank()) {
+                handleSearch();
+            }
+            statusLabel.setText(text(removed ? "friends.removed" : "friends.removeFailed"));
+        } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "Could not remove friend", e);
+            statusLabel.setText(text("friends.removeFailed"));
+        }
+    }
+
+    private void manageGroupMembers(User group) {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle(text("groups.manageMembersTitle").formatted(group.name()));
+        prepareDialog(dialog);
+        ButtonType closeButton = new ButtonType(text("groups.close"), ButtonBar.ButtonData.CANCEL_CLOSE);
+        dialog.getDialogPane().getButtonTypes().add(closeButton);
+
+        VBox membersList = new VBox(6);
+        VBox friendsList = new VBox(6);
+        VBox content = new VBox(10,
+                new Label(text("groups.membersHeading")), membersList,
+                new Label(text("groups.addMembersHeading")), friendsList);
+        content.setPadding(new Insets(12));
+        dialog.getDialogPane().setContent(content);
+        refreshGroupMemberDialog(group, membersList, friendsList, dialog);
+        dialog.showAndWait();
+        loadGroups();
+    }
+
+    private void refreshGroupMemberDialog(User group, VBox membersList, VBox friendsList,
+                                          Dialog<ButtonType> dialog) {
+        membersList.getChildren().clear();
+        friendsList.getChildren().clear();
+        try {
+            List<User> members = groupDao.findMembersByGroupId(group.user_id());
+            if (members.isEmpty()) {
+                membersList.getChildren().add(new Label(text("groups.noMembers")));
+            }
+            Set<Long> memberIds = new HashSet<>();
+            members.forEach(member -> memberIds.add(member.user_id()));
+            members.forEach(member -> {
+                HBox row = new HBox(8);
+                Label identity = new Label("@" + member.username() + " · " + member.name());
+                identity.setWrapText(true);
+                HBox.setHgrow(identity, Priority.ALWAYS);
+                Button removeButton = new Button(text("groups.removeMember"));
+                removeButton.setOnAction(event -> removeGroupMember(group, member, membersList, friendsList, dialog));
+                row.getChildren().addAll(identity, removeButton);
+                membersList.getChildren().add(row);
+            });
+
+            List<User> eligibleFriends = new ArrayList<>(friendDao.findFriends(user.user_id()).stream()
+                    .filter(friend -> !friend.groupAccount() && !memberIds.contains(friend.user_id()))
+                    .toList());
+            Long creatorId = groupDao.findCreatorId(group.user_id());
+            if (user.user_id().equals(creatorId) && !memberIds.contains(user.user_id())) {
+                eligibleFriends.add(user);
+            }
+            if (eligibleFriends.isEmpty()) {
+                friendsList.getChildren().add(new Label(text("groups.noFriendsAvailable")));
+            } else {
+                eligibleFriends.forEach(friend -> {
+                    HBox row = new HBox(8);
+                    Label identity = new Label("@" + friend.username() + " · " + friend.name());
+                    identity.setWrapText(true);
+                    HBox.setHgrow(identity, Priority.ALWAYS);
+                    Button addButton = new Button(text("groups.addMember"));
+                    addButton.setOnAction(event -> addGroupMember(group, friend, membersList, friendsList, dialog));
+                    row.getChildren().addAll(identity, addButton);
+                    friendsList.getChildren().add(row);
+                });
+            }
+        } catch (RuntimeException e) {
+            LOGGER.log(Level.WARNING, "Could not load group members", e);
+            membersList.getChildren().setAll(new Label(text("groups.memberActionFailed")));
+        }
+    }
+
+    private void addGroupMember(User group, User member, VBox membersList, VBox friendsList,
+                                Dialog<ButtonType> dialog) {
+        try {
+            boolean added = groupDao.addMember(group.user_id(), user.user_id(), member.user_id());
+            statusLabel.setText(text(added ? "groups.memberAdded" : "groups.memberActionFailed"));
+            loadGroups();
+            refreshGroupMemberDialog(group, membersList, friendsList, dialog);
+        } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "Could not add group member", e);
+            statusLabel.setText(text("groups.memberActionFailed"));
+        }
+    }
+
+    private void removeGroupMember(User group, User member, VBox membersList, VBox friendsList,
+                                   Dialog<ButtonType> dialog) {
+        String username = "@" + member.username();
+        if (!confirmAction(text("groups.manageMembers"),
+                text("groups.removeMemberConfirm").formatted(username), text("groups.removeMember"))) {
+            return;
+        }
+        try {
+            boolean removed = groupDao.removeMember(group.user_id(), user.user_id(), member.user_id());
+            if (!removed) {
+                statusLabel.setText(text("groups.memberActionFailed"));
+                return;
+            }
+            loadGroups();
+            if (groupDao.findCreatorId(group.user_id()) == null) {
+                statusLabel.setText(text("groups.deleted"));
+                dialog.close();
+                return;
+            }
+            statusLabel.setText(text("groups.memberRemoved"));
+            refreshGroupMemberDialog(group, membersList, friendsList, dialog);
+        } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "Could not remove group member", e);
+            statusLabel.setText(text("groups.memberActionFailed"));
+        }
+    }
+
+    private void deleteGroup(User group) {
+        if (!confirmAction(text("groups.deleteTitle"),
+                text("groups.deleteConfirm").formatted(group.name()), text("groups.deleteButton"))) {
+            return;
+        }
+        try {
+            groupDao.deleteGroup(group.user_id(), user.user_id());
+            loadGroups();
+            statusLabel.setText(text("groups.deleted"));
+        } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "Could not delete group", e);
+            statusLabel.setText(text("groups.deleteFailed"));
+        }
+    }
+
+    private boolean confirmAction(String title, String message, String actionLabel) {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle(title);
+        prepareDialog(dialog);
+        ButtonType actionButton = new ButtonType(actionLabel, ButtonBar.ButtonData.OK_DONE);
+        ButtonType cancelButton = new ButtonType(text("groups.close"), ButtonBar.ButtonData.CANCEL_CLOSE);
+        dialog.getDialogPane().getButtonTypes().addAll(actionButton, cancelButton);
+        Label messageLabel = new Label(message);
+        messageLabel.setWrapText(true);
+        dialog.getDialogPane().setContent(messageLabel);
+        return dialog.showAndWait().filter(actionButton::equals).isPresent();
+    }
+
+    private void prepareDialog(Dialog<?> dialog) {
+        if (statusLabel.getScene() != null) {
+            Scene ownerScene = statusLabel.getScene();
+            dialog.initOwner(ownerScene.getWindow());
+            dialog.getDialogPane().getStyleClass().addAll(ownerScene.getRoot().getStyleClass());
+            dialog.getDialogPane().getStylesheets().setAll(ownerScene.getStylesheets());
+        }
     }
 
     private void makeSelectable(HBox row, User selectableUser) {

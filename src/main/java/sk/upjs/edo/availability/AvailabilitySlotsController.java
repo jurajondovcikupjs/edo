@@ -7,10 +7,14 @@ import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.scene.Cursor;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.ColumnConstraints;
@@ -89,6 +93,24 @@ public class AvailabilitySlotsController {
     private Label omittedMembersLabel;
 
     @FXML
+    private Label savedGroupSlotsHeadingLabel;
+
+    @FXML
+    private ListView<UserAvailabilitySlot> savedGroupSlotsList;
+
+    @FXML
+    private Label savedGroupSlotPriorityLabel;
+
+    @FXML
+    private ComboBox<Integer> savedGroupSlotPriorityPicker;
+
+    @FXML
+    private Button updateSavedGroupSlotPriorityButton;
+
+    @FXML
+    private Button removeSavedGroupSlotButton;
+
+    @FXML
     private Button addSlotButton;
 
     @FXML
@@ -116,7 +138,9 @@ public class AvailabilitySlotsController {
     private final UserAvailabilitySlotDao slotDao = Factory.INSTANCE.getUserAvailabilitySlotDao();
 
     private final ObservableList<AvailabilityDraft> slots = FXCollections.observableArrayList();
+    private final AvailabilitySuggestionPicker suggestionPicker = new AvailabilitySuggestionPicker();
     private AvailabilityDraft selectedSlot;
+    private UserAvailabilitySlot selectedSavedGroupSlot;
     private User user;
     private User createdBy;
     private String languageCode = "sk";
@@ -134,10 +158,30 @@ public class AvailabilitySlotsController {
         cancelButton.getStyleClass().add("secondary");
         findCommonAvailabilityButton.getStyleClass().add("secondary");
         addSuggestionButton.getStyleClass().add("secondary");
-        slots.addListener((ListChangeListener<AvailabilityDraft>) change -> refreshCalendar());
+        updateSavedGroupSlotPriorityButton.getStyleClass().add("secondary");
+        removeSavedGroupSlotButton.getStyleClass().add("secondary");
+        slots.addListener((ListChangeListener<AvailabilityDraft>) change -> {
+            refreshCalendar();
+            refreshSuggestionPicker();
+        });
         editSlotButton.setDisable(true);
         removeSlotButton.setDisable(true);
         addSuggestionButton.setDisable(true);
+        savedGroupSlotPriorityPicker.setItems(FXCollections.observableArrayList(List.of(1, 2, 3, 4, 5)));
+        savedGroupSlotPriorityPicker.setValue(3);
+        savedGroupSlotsList.setCellFactory(list -> new ListCell<>() {
+            @Override
+            protected void updateItem(UserAvailabilitySlot item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : SettingsPresentation.text(languageCode,
+                        "availability.savedGroupSlotFormat").formatted(DISPLAY.format(item.start_time()),
+                        DISPLAY.format(item.end_time()), item.priority()));
+            }
+        });
+        savedGroupSlotsList.getSelectionModel().selectedItemProperty().addListener(
+                (observable, oldValue, newValue) -> updateSavedGroupSlotSelection(newValue));
+        updateSavedGroupSlotPriorityButton.setDisable(true);
+        removeSavedGroupSlotButton.setDisable(true);
         commonWindowsComboBox.setCellFactory(list -> new ListCell<>() {
             @Override
             protected void updateItem(AvailabilityDraft item, boolean empty) {
@@ -178,6 +222,7 @@ public class AvailabilitySlotsController {
     public void setLanguageCode(String languageCode) {
         this.languageCode = languageCode == null ? "sk" : languageCode;
         applyTexts();
+        savedGroupSlotsList.refresh();
         refreshCalendar();
     }
 
@@ -201,14 +246,30 @@ public class AvailabilitySlotsController {
         findCommonAvailabilityButton.setText(SettingsPresentation.text(languageCode, "availability.findCommon"));
         commonWindowsComboBox.setPromptText(SettingsPresentation.text(languageCode, "availability.suggestionPrompt"));
         addSuggestionButton.setText(SettingsPresentation.text(languageCode, "availability.addSuggestion"));
+        savedGroupSlotsHeadingLabel.setText(SettingsPresentation.text(languageCode,
+                "availability.savedGroupSlotsHeading"));
+        savedGroupSlotsList.setPlaceholder(new Label(SettingsPresentation.text(languageCode,
+                "availability.savedGroupSlotsEmpty")));
+        savedGroupSlotPriorityLabel.setText(SettingsPresentation.text(languageCode,
+                "availability.priority"));
+        updateSavedGroupSlotPriorityButton.setText(SettingsPresentation.text(languageCode,
+                "availability.savedGroupSlotUpdatePriority"));
+        removeSavedGroupSlotButton.setText(SettingsPresentation.text(languageCode,
+                "availability.savedGroupSlotRemove"));
     }
 
     private void updateGroupAvailabilityVisibility() {
         boolean groupScheduling = user != null && user.groupAccount();
         groupAvailabilityPanel.setVisible(groupScheduling);
         groupAvailabilityPanel.setManaged(groupScheduling);
+        savedGroupSlotsList.setVisible(groupScheduling);
+        savedGroupSlotsList.setManaged(groupScheduling);
         if (!groupScheduling) {
             clearCommonAvailabilityResults();
+            savedGroupSlotsList.getItems().clear();
+            updateSavedGroupSlotSelection(null);
+        } else {
+            refreshSavedGroupSlots();
         }
     }
 
@@ -295,9 +356,8 @@ public class AvailabilitySlotsController {
             GroupAvailabilitySuggestions suggestions = Factory.INSTANCE.getGroupAvailabilityService()
                     .findCommonAvailability(user.user_id(), windowStart.atStartOfDay(),
                             windowEnd.plusDays(1).atStartOfDay(), minimumDurationMinutes);
-            commonWindowsComboBox.getItems().setAll(suggestions.windows());
-            commonWindowsComboBox.setValue(null);
-            addSuggestionButton.setDisable(true);
+            suggestionPicker.setSuggestions(suggestions.windows());
+            refreshSuggestionPicker();
             contributingMembersLabel.setText(SettingsPresentation.text(languageCode,
                     "availability.contributingMembers").formatted(suggestions.contributingMemberCount(),
                     suggestions.contributingMemberCount() + suggestions.membersWithoutAvailability().size()));
@@ -334,6 +394,7 @@ public class AvailabilitySlotsController {
         }
         AvailabilityDraft selected = new AvailabilityDraft(
                 suggestion.getStart(), suggestion.getEnd(), suggestion.getPriority());
+        suggestionPicker.markAdded(selected, suggestion);
         slots.add(selected);
         selectedSlot = selected;
         refreshCalendar();
@@ -344,6 +405,7 @@ public class AvailabilitySlotsController {
         if (commonWindowsComboBox == null) {
             return;
         }
+        suggestionPicker.setSuggestions(List.of());
         commonWindowsComboBox.getItems().clear();
         commonWindowsComboBox.setValue(null);
         contributingMembersLabel.setText("");
@@ -353,6 +415,15 @@ public class AvailabilitySlotsController {
 
     private static String formatWindow(AvailabilityDraft draft) {
         return DISPLAY.format(draft.getStart()) + " – " + DISPLAY.format(draft.getEnd());
+    }
+
+    private void refreshSuggestionPicker() {
+        if (commonWindowsComboBox == null) {
+            return;
+        }
+        commonWindowsComboBox.getItems().setAll(suggestionPicker.availableFor(slots));
+        commonWindowsComboBox.getSelectionModel().clearSelection();
+        addSuggestionButton.setDisable(true);
     }
 
     @FXML
@@ -378,6 +449,7 @@ public class AvailabilitySlotsController {
                 existingSlot.setEnd(updated.getEnd());
                 existingSlot.setPriority(updated.getPriority());
                 refreshCalendar();
+                refreshSuggestionPicker();
             }
         });
     }
@@ -483,9 +555,113 @@ public class AvailabilitySlotsController {
     @FXML
     private void handleRemoveSlot() {
         if (selectedSlot != null) {
+            suggestionPicker.removeDraft(selectedSlot);
             slots.remove(selectedSlot);
             selectedSlot = null;
         }
+    }
+
+    @FXML
+    private void handleUpdateSavedGroupSlotPriority() {
+        if (!isSavedGroupSlotSelected()) {
+            showStatus(SettingsPresentation.text(languageCode, "availability.savedGroupSlotSelect"), true);
+            return;
+        }
+        Integer priority = savedGroupSlotPriorityPicker.getValue();
+        if (priority == null || priority < 1 || priority > 5) {
+            showStatus(SettingsPresentation.text(languageCode, "availability.savedGroupSlotFailed"), true);
+            return;
+        }
+        try {
+            slotDao.update(new UserAvailabilitySlot(selectedSavedGroupSlot.slot_id(), user.user_id(),
+                    selectedSavedGroupSlot.meeting_id(), selectedSavedGroupSlot.start_time(),
+                    selectedSavedGroupSlot.end_time(), priority, selectedSavedGroupSlot.source()));
+            refreshSavedGroupSlots(selectedSavedGroupSlot.slot_id());
+            showStatus(SettingsPresentation.text(languageCode, "availability.savedGroupSlotUpdated"), false);
+        } catch (Exception e) {
+            showStatus(SettingsPresentation.text(languageCode, "availability.savedGroupSlotFailed")
+                    + ": " + safeMessage(e), true);
+        }
+    }
+
+    @FXML
+    private void handleRemoveSavedGroupSlot() {
+        if (!isSavedGroupSlotSelected()) {
+            showStatus(SettingsPresentation.text(languageCode, "availability.savedGroupSlotSelect"), true);
+            return;
+        }
+        if (!confirmSavedGroupSlotRemoval()) {
+            return;
+        }
+        try {
+            slotDao.deleteById(selectedSavedGroupSlot.slot_id());
+            refreshSavedGroupSlots();
+            showStatus(SettingsPresentation.text(languageCode, "availability.savedGroupSlotRemoved"), false);
+        } catch (Exception e) {
+            showStatus(SettingsPresentation.text(languageCode, "availability.savedGroupSlotFailed")
+                    + ": " + safeMessage(e), true);
+        }
+    }
+
+    private boolean isSavedGroupSlotSelected() {
+        return user != null && user.groupAccount() && selectedSavedGroupSlot != null
+                && selectedSavedGroupSlot.user_id().equals(user.user_id());
+    }
+
+    private void updateSavedGroupSlotSelection(UserAvailabilitySlot selectedSlot) {
+        selectedSavedGroupSlot = selectedSlot;
+        boolean enabled = isSavedGroupSlotSelected();
+        savedGroupSlotPriorityPicker.setDisable(!enabled);
+        updateSavedGroupSlotPriorityButton.setDisable(!enabled);
+        removeSavedGroupSlotButton.setDisable(!enabled);
+        if (enabled) {
+            savedGroupSlotPriorityPicker.setValue(clampPriority(selectedSlot.priority()));
+        }
+    }
+
+    private void refreshSavedGroupSlots() {
+        refreshSavedGroupSlots(null);
+    }
+
+    private void refreshSavedGroupSlots(Long selectedSlotId) {
+        if (user == null || !user.groupAccount()) {
+            return;
+        }
+        try {
+            List<UserAvailabilitySlot> savedSlots = slotDao.findByUserId(user.user_id());
+            savedGroupSlotsList.getItems().setAll(savedSlots);
+            if (selectedSlotId != null) {
+                savedSlots.stream().filter(slot -> selectedSlotId.equals(slot.slot_id())).findFirst()
+                        .ifPresent(slot -> savedGroupSlotsList.getSelectionModel().select(slot));
+            } else {
+                savedGroupSlotsList.getSelectionModel().clearSelection();
+            }
+        } catch (RuntimeException e) {
+            showStatus(SettingsPresentation.text(languageCode, "availability.savedGroupSlotFailed")
+                    + ": " + safeMessage(e), true);
+        }
+    }
+
+    private boolean confirmSavedGroupSlotRemoval() {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle(SettingsPresentation.text(languageCode, "availability.savedGroupSlotRemove"));
+        if (calendarScroll.getScene() != null) {
+            dialog.initOwner(calendarScroll.getScene().getWindow());
+            dialog.getDialogPane().getStyleClass().addAll(calendarScroll.getScene().getRoot().getStyleClass());
+            dialog.getDialogPane().getStylesheets().setAll(calendarScroll.getScene().getStylesheets());
+        }
+        ButtonType removeButton = new ButtonType(
+                SettingsPresentation.text(languageCode, "availability.savedGroupSlotRemove"),
+                ButtonBar.ButtonData.OK_DONE);
+        ButtonType cancelButton = new ButtonType(
+                SettingsPresentation.text(languageCode, "availability.cancel"),
+                ButtonBar.ButtonData.CANCEL_CLOSE);
+        dialog.getDialogPane().getButtonTypes().setAll(removeButton, cancelButton);
+        Label message = new Label(SettingsPresentation.text(languageCode,
+                "availability.savedGroupSlotRemoveConfirm"));
+        message.setWrapText(true);
+        dialog.getDialogPane().setContent(message);
+        return dialog.showAndWait().filter(removeButton::equals).isPresent();
     }
 
     @FXML

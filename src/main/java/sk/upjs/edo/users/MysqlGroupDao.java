@@ -1,5 +1,6 @@
 package sk.upjs.edo.users;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcOperations;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -66,11 +67,12 @@ public class MysqlGroupDao implements GroupDao {
             var keyHolder = new GeneratedKeyHolder();
             jdbcOperations.update(connection -> {
                 var statement = connection.prepareStatement("""
-                        INSERT INTO users (username, name, email, password_hash, created_at, active, is_group)
-                        VALUES (?, ?, NULL, NULL, CURRENT_TIMESTAMP, TRUE, TRUE)
+                        INSERT INTO users (username, name, email, password_hash, created_at, active, is_group, group_creator_id)
+                        VALUES (?, ?, NULL, NULL, CURRENT_TIMESTAMP, TRUE, TRUE, ?)
                         """, Statement.RETURN_GENERATED_KEYS);
                 statement.setString(1, normalizedUsername);
                 statement.setString(2, normalizedName);
+                statement.setLong(3, creatorId);
                 return statement;
             }, keyHolder);
             long groupId = Objects.requireNonNull(keyHolder.getKey()).longValue();
@@ -89,12 +91,13 @@ public class MysqlGroupDao implements GroupDao {
             return List.of();
         }
         var groups = jdbcOperations.query("""
-                SELECT u.user_id, u.username, u.name, u.email, u.created_at, u.active, u.is_group
-                 FROM group_members gm
-                 JOIN users u ON u.user_id = gm.group_user_id
-                 WHERE gm.member_user_id = ? AND u.active = TRUE AND u.is_group = TRUE
+                SELECT DISTINCT u.user_id, u.username, u.name, u.email, u.created_at, u.active, u.is_group
+                 FROM users u
+                 LEFT JOIN group_members gm ON gm.group_user_id = u.user_id
+                 WHERE (gm.member_user_id = ? OR u.group_creator_id = ?)
+                   AND u.active = TRUE AND u.is_group = TRUE
                  ORDER BY u.username
-                """, rowMapper, memberId);
+                """, rowMapper, memberId, memberId);
         return Collections.unmodifiableList(groups);
     }
 
@@ -111,6 +114,155 @@ public class MysqlGroupDao implements GroupDao {
                  ORDER BY u.username
                 """, rowMapper, groupId);
         return Collections.unmodifiableList(members);
+    }
+
+    @Override
+    public Long findCreatorId(Long groupId) {
+        if (groupId == null) {
+            return null;
+        }
+        List<Long> creatorIds = jdbcOperations.query("""
+                SELECT group_creator_id
+                 FROM users
+                 WHERE user_id = ? AND is_group = TRUE
+                """, (rs, rowNum) -> {
+            long creatorId = rs.getLong("group_creator_id");
+            return rs.wasNull() ? null : creatorId;
+        }, groupId);
+        return creatorIds.isEmpty() ? null : creatorIds.get(0);
+    }
+
+    @Override
+    public boolean addMember(Long groupId, Long actingMemberId, Long memberId)
+            throws BadRequestException, NotFoundException {
+        validateManagementIds(groupId, actingMemberId, memberId);
+        return executeTransaction(() -> {
+            Long creatorId = requireGroupCreator(groupId);
+            requireActivePerson(actingMemberId);
+            requireManagementAccess(groupId, actingMemberId, creatorId);
+            requireActivePerson(memberId);
+            if (memberId.equals(groupId)) {
+                throw new BadRequestException("A group cannot be its own member");
+            }
+            if (!memberId.equals(actingMemberId) && !areFriends(actingMemberId, memberId)) {
+                throw new BadRequestException("Group members can only add their own friends");
+            }
+            try {
+                jdbcOperations.update(
+                        "INSERT INTO group_members (group_user_id, member_user_id) VALUES (?, ?)",
+                        groupId, memberId);
+                return true;
+            } catch (DuplicateKeyException e) {
+                return false;
+            }
+        });
+    }
+
+    @Override
+    public boolean removeMember(Long groupId, Long actingMemberId, Long memberId)
+            throws BadRequestException, NotFoundException {
+        validateManagementIds(groupId, actingMemberId, memberId);
+        return executeTransaction(() -> {
+            Long creatorId = requireGroupCreator(groupId);
+            requireActivePerson(actingMemberId);
+            requireManagementAccess(groupId, actingMemberId, creatorId);
+            int deleted = jdbcOperations.update(
+                    "DELETE FROM group_members WHERE group_user_id = ? AND member_user_id = ?",
+                    groupId, memberId);
+            if (deleted == 0) {
+                return false;
+            }
+            Integer memberCount = jdbcOperations.queryForObject(
+                    "SELECT COUNT(*) FROM group_members WHERE group_user_id = ?", Integer.class, groupId);
+            if (memberCount != null && memberCount == 0) {
+                jdbcOperations.update("DELETE FROM users WHERE user_id = ? AND is_group = TRUE", groupId);
+            }
+            return true;
+        });
+    }
+
+    @Override
+    public void deleteGroup(Long groupId, Long actingMemberId) throws BadRequestException, NotFoundException {
+        if (groupId == null || actingMemberId == null) {
+            throw new BadRequestException("A group and acting member are required");
+        }
+        executeTransaction(() -> {
+            Long creatorId = requireGroupCreator(groupId);
+            requireActivePerson(actingMemberId);
+            if (!actingMemberId.equals(creatorId)) {
+                throw new BadRequestException("Only the group creator can delete the group");
+            }
+            jdbcOperations.update("DELETE FROM users WHERE user_id = ? AND is_group = TRUE", groupId);
+            return Boolean.TRUE;
+        });
+    }
+
+    private void validateManagementIds(Long groupId, Long actingMemberId, Long memberId)
+            throws BadRequestException {
+        if (groupId == null || actingMemberId == null || memberId == null) {
+            throw new BadRequestException("A group, acting member, and member are required");
+        }
+    }
+
+    private void requireManagementAccess(long groupId, long actingMemberId, Long creatorId)
+            throws BadRequestException {
+        Integer membershipCount = jdbcOperations.queryForObject("""
+                SELECT COUNT(*) FROM group_members
+                 WHERE group_user_id = ? AND member_user_id = ?
+                """, Integer.class, groupId, actingMemberId);
+        if (!Objects.equals(actingMemberId, creatorId) && (membershipCount == null || membershipCount == 0)) {
+            throw new BadRequestException("Only a group member can manage group membership");
+        }
+    }
+
+    private Long requireGroupCreator(long groupId) throws NotFoundException {
+        List<Long> creatorIds = jdbcOperations.query("""
+                SELECT group_creator_id
+                 FROM users
+                 WHERE user_id = ? AND is_group = TRUE
+                """, (rs, rowNum) -> {
+            long creatorId = rs.getLong("group_creator_id");
+            return rs.wasNull() ? null : creatorId;
+        }, groupId);
+        if (creatorIds.isEmpty()) {
+            throw new NotFoundException("Group with user_id %d not found".formatted(groupId));
+        }
+        if (creatorIds.get(0) == null) {
+            throw new NotFoundException("Group creator is not assigned");
+        }
+        return creatorIds.get(0);
+    }
+
+    private <T> T executeTransaction(GroupTransaction<T> operation)
+            throws BadRequestException, NotFoundException {
+        try {
+            return Objects.requireNonNull(transactionTemplate.execute(status -> {
+                try {
+                    return operation.execute();
+                } catch (BadRequestException | NotFoundException e) {
+                    throw new TransactionOperationException(e);
+                }
+            }));
+        } catch (TransactionOperationException e) {
+            if (e.getCause() instanceof BadRequestException badRequestException) {
+                throw badRequestException;
+            }
+            if (e.getCause() instanceof NotFoundException notFoundException) {
+                throw notFoundException;
+            }
+            throw e;
+        }
+    }
+
+    @FunctionalInterface
+    private interface GroupTransaction<T> {
+        T execute() throws BadRequestException, NotFoundException;
+    }
+
+    private static class TransactionOperationException extends RuntimeException {
+        private TransactionOperationException(Exception cause) {
+            super(cause);
+        }
     }
 
     private User findGroupById(long groupId) {

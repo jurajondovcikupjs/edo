@@ -92,4 +92,18 @@ class SettingsPresentationTest {
             assertTrue(SettingsPresentation.text(language, "home.groupSlotsLoadFailed").length() > 0);
         }
     }
+
+    @Test
+    void translatesFriendAndGroupManagementActionsForEverySupportedLanguage() {
+        for (String language : new String[]{"sk", "cs", "en", "de"}) {
+            assertTrue(SettingsPresentation.text(language, "friends.removeButton").length() > 0);
+            assertTrue(SettingsPresentation.text(language, "friends.removeConfirm")
+                    .formatted("@demo").contains("@demo"));
+            assertTrue(SettingsPresentation.text(language, "groups.manageMembers").length() > 0);
+            assertTrue(SettingsPresentation.text(language, "groups.deleteConfirm")
+                    .formatted("Demo group").contains("Demo group"));
+            assertTrue(SettingsPresentation.text(language, "groups.removeMemberConfirm")
+                    .formatted("@demo").contains("@demo"));
+        }
+    }
 }

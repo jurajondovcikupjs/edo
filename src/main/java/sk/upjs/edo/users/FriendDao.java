@@ -10,4 +10,6 @@ public interface FriendDao {
     List<User> findFriends(Long userId);
 
     boolean addFriend(Long userId, Long friendId) throws BadRequestException, NotFoundException;
+
+    boolean removeFriend(Long userId, Long friendId) throws BadRequestException, NotFoundException;
 }

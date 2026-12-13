@@ -65,6 +65,28 @@ public class MysqlFriendDao implements FriendDao {
         }
     }
 
+    @Override
+    public boolean removeFriend(Long userId, Long friendId) throws BadRequestException, NotFoundException {
+        if (userId == null || friendId == null) {
+            throw new BadRequestException("Both user IDs are required");
+        }
+        if (userId.equals(friendId)) {
+            throw new BadRequestException("A user cannot remove themselves as a friend");
+        }
+        if (!isActiveUser(userId)) {
+            throw new NotFoundException("Active user with user_id %d not found".formatted(userId));
+        }
+        if (!isActiveUser(friendId)) {
+            throw new NotFoundException("Active user with user_id %d not found".formatted(friendId));
+        }
+
+        long firstUserId = Math.min(userId, friendId);
+        long secondUserId = Math.max(userId, friendId);
+        return jdbcOperations.update(
+                "DELETE FROM user_friends WHERE user_id = ? AND friend_user_id = ?",
+                firstUserId, secondUserId) > 0;
+    }
+
     private boolean isActiveUser(Long userId) {
         Integer count = jdbcOperations.queryForObject(
                 "SELECT COUNT(*) FROM users WHERE user_id = ? AND active = TRUE", Integer.class, userId);

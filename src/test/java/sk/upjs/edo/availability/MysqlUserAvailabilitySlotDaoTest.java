@@ -79,9 +79,9 @@ class MysqlUserAvailabilitySlotDaoTest extends MysqlDaoTestSupport {
     @Test
     void persistsSelectedGroupWindowForTheGroupAndAttributesItsMeetingToTheActingMember() throws Exception {
         jdbcTemplate.update("""
-                INSERT INTO users (username, name, email, password_hash, created_at, active, is_group)
-                VALUES ('group_availability', 'Group Availability', NULL, NULL, CURRENT_TIMESTAMP, TRUE, TRUE)
-                """);
+                INSERT INTO users (username, name, email, password_hash, created_at, active, is_group, group_creator_id)
+                VALUES ('group_availability', 'Group Availability', NULL, NULL, CURRENT_TIMESTAMP, TRUE, TRUE, ?)
+                """, ownerId);
         long groupId = jdbcTemplate.queryForObject(
                 "SELECT user_id FROM users WHERE username = ?", Long.class, "group_availability");
         jdbcTemplate.update("INSERT INTO group_members (group_user_id, member_user_id) VALUES (?, ?)",
@@ -101,6 +101,19 @@ class MysqlUserAvailabilitySlotDaoTest extends MysqlDaoTestSupport {
         assertEquals(Math.toIntExact(ownerId), groupAvailability.created_by());
         assertEquals(List.of(selectedWindow), slotDao.findByUserId(groupId));
         assertEquals(List.of(), slotDao.findByUserId(ownerId));
+
+        UserAvailabilitySlot personalSlot = slotDao.create(new UserAvailabilitySlot(
+                null, ownerId, meetingId, selectedStart, selectedStart.plusHours(1), 2, "manual"));
+        UserAvailabilitySlot updatedGroupSlot = slotDao.update(new UserAvailabilitySlot(
+                selectedWindow.slot_id(), groupId, selectedWindow.meeting_id(), selectedWindow.start_time(),
+                selectedWindow.end_time(), 5, selectedWindow.source()));
+        assertEquals(5, updatedGroupSlot.priority());
+        assertEquals(selectedWindow.start_time(), updatedGroupSlot.start_time());
+        assertEquals(List.of(personalSlot), slotDao.findByUserId(ownerId));
+
+        assertEquals(1, slotDao.deleteById(updatedGroupSlot.slot_id()));
+        assertEquals(List.of(), slotDao.findByUserId(groupId));
+        assertEquals(List.of(personalSlot), slotDao.findByUserId(ownerId));
         assertEquals(0, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM meetup_events", Integer.class));
     }
 }

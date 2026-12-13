@@ -5,6 +5,7 @@
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.GridPane?>
@@ -45,6 +46,14 @@
         </HBox>
         <Label fx:id="contributingMembersLabel" wrapText="true" />
         <Label fx:id="omittedMembersLabel" wrapText="true" />
+        <Label fx:id="savedGroupSlotsHeadingLabel" text="Uložená dostupnosť skupiny" />
+        <ListView fx:id="savedGroupSlotsList" maxHeight="96.0" prefHeight="96.0" />
+        <HBox alignment="CENTER_LEFT" spacing="10.0">
+            <Label fx:id="savedGroupSlotPriorityLabel" text="Priorita" />
+            <ComboBox fx:id="savedGroupSlotPriorityPicker" prefWidth="90.0" />
+            <Button fx:id="updateSavedGroupSlotPriorityButton" onAction="#handleUpdateSavedGroupSlotPriority" text="Upraviť prioritu" />
+            <Button fx:id="removeSavedGroupSlotButton" onAction="#handleRemoveSavedGroupSlot" text="Odstrániť uložený čas" />
+        </HBox>
     </VBox>
 
     <ScrollPane fx:id="calendarScroll" fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
