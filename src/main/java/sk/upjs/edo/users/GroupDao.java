@@ -11,4 +11,6 @@ public interface GroupDao {
             throws BadRequestException, NotFoundException;
 
     List<User> findGroupsForMember(Long memberId);
+
+    List<User> findMembersByGroupId(Long groupId);
 }

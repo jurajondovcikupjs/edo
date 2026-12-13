@@ -7,9 +7,12 @@ import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.scene.Cursor;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
@@ -17,6 +20,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import sk.upjs.edo.Factory;
+import sk.upjs.edo.exceptions.BadRequestException;
 import sk.upjs.edo.meeting.Meeting;
 import sk.upjs.edo.meeting.MeetingDao;
 import sk.upjs.edo.settings.SettingsPresentation;
@@ -56,6 +60,33 @@ public class AvailabilitySlotsController {
 
     @FXML
     private DatePicker windowEndPicker;
+
+    @FXML
+    private VBox groupAvailabilityPanel;
+
+    @FXML
+    private Label matchingHeadingLabel;
+
+    @FXML
+    private Label minimumDurationLabel;
+
+    @FXML
+    private TextField minimumDurationField;
+
+    @FXML
+    private Button findCommonAvailabilityButton;
+
+    @FXML
+    private ComboBox<AvailabilityDraft> commonWindowsComboBox;
+
+    @FXML
+    private Button addSuggestionButton;
+
+    @FXML
+    private Label contributingMembersLabel;
+
+    @FXML
+    private Label omittedMembersLabel;
 
     @FXML
     private Button addSlotButton;
@@ -101,9 +132,28 @@ public class AvailabilitySlotsController {
         editSlotButton.getStyleClass().add("secondary");
         removeSlotButton.getStyleClass().add("secondary");
         cancelButton.getStyleClass().add("secondary");
+        findCommonAvailabilityButton.getStyleClass().add("secondary");
+        addSuggestionButton.getStyleClass().add("secondary");
         slots.addListener((ListChangeListener<AvailabilityDraft>) change -> refreshCalendar());
         editSlotButton.setDisable(true);
         removeSlotButton.setDisable(true);
+        addSuggestionButton.setDisable(true);
+        commonWindowsComboBox.setCellFactory(list -> new ListCell<>() {
+            @Override
+            protected void updateItem(AvailabilityDraft item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : formatWindow(item));
+            }
+        });
+        commonWindowsComboBox.setButtonCell(new ListCell<>() {
+            @Override
+            protected void updateItem(AvailabilityDraft item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : formatWindow(item));
+            }
+        });
+        commonWindowsComboBox.valueProperty().addListener((observable, oldValue, newValue) ->
+                addSuggestionButton.setDisable(newValue == null));
 
         LocalDate today = LocalDate.now();
         windowStartPicker.setValue(today);
@@ -116,11 +166,13 @@ public class AvailabilitySlotsController {
     public void setUser(User user) {
         this.user = user;
         this.createdBy = user;
+        updateGroupAvailabilityVisibility();
     }
 
     public void setUser(User user, User createdBy) {
         this.user = user;
         this.createdBy = createdBy;
+        updateGroupAvailabilityVisibility();
     }
 
     public void setLanguageCode(String languageCode) {
@@ -144,6 +196,20 @@ public class AvailabilitySlotsController {
         removeSlotButton.setText(SettingsPresentation.text(languageCode, "availability.remove"));
         confirmButton.setText(SettingsPresentation.text(languageCode, "availability.confirm"));
         cancelButton.setText(SettingsPresentation.text(languageCode, "availability.cancel"));
+        matchingHeadingLabel.setText(SettingsPresentation.text(languageCode, "availability.matchingHeading"));
+        minimumDurationLabel.setText(SettingsPresentation.text(languageCode, "availability.minimumDuration"));
+        findCommonAvailabilityButton.setText(SettingsPresentation.text(languageCode, "availability.findCommon"));
+        commonWindowsComboBox.setPromptText(SettingsPresentation.text(languageCode, "availability.suggestionPrompt"));
+        addSuggestionButton.setText(SettingsPresentation.text(languageCode, "availability.addSuggestion"));
+    }
+
+    private void updateGroupAvailabilityVisibility() {
+        boolean groupScheduling = user != null && user.groupAccount();
+        groupAvailabilityPanel.setVisible(groupScheduling);
+        groupAvailabilityPanel.setManaged(groupScheduling);
+        if (!groupScheduling) {
+            clearCommonAvailabilityResults();
+        }
     }
 
     @FXML
@@ -194,7 +260,99 @@ public class AvailabilitySlotsController {
 
     private void handleWindowChanged() {
         refreshImportedSlots();
+        clearCommonAvailabilityResults();
         refreshCalendar();
+    }
+
+    @FXML
+    private void handleFindCommonAvailability() {
+        if (user == null || !user.groupAccount()) {
+            return;
+        }
+        LocalDate windowStart = windowStartPicker.getValue();
+        LocalDate windowEnd = windowEndPicker.getValue();
+        if (windowStart == null || windowEnd == null || windowEnd.isBefore(windowStart)) {
+            clearCommonAvailabilityResults();
+            showStatus(SettingsPresentation.text(languageCode, "availability.invalidWindow"), true);
+            return;
+        }
+
+        int minimumDurationMinutes;
+        try {
+            minimumDurationMinutes = Integer.parseInt(minimumDurationField.getText().trim());
+        } catch (NumberFormatException e) {
+            clearCommonAvailabilityResults();
+            showStatus(SettingsPresentation.text(languageCode, "availability.invalidDuration"), true);
+            return;
+        }
+        if (minimumDurationMinutes <= 0) {
+            clearCommonAvailabilityResults();
+            showStatus(SettingsPresentation.text(languageCode, "availability.invalidDuration"), true);
+            return;
+        }
+
+        try {
+            GroupAvailabilitySuggestions suggestions = Factory.INSTANCE.getGroupAvailabilityService()
+                    .findCommonAvailability(user.user_id(), windowStart.atStartOfDay(),
+                            windowEnd.plusDays(1).atStartOfDay(), minimumDurationMinutes);
+            commonWindowsComboBox.getItems().setAll(suggestions.windows());
+            commonWindowsComboBox.setValue(null);
+            addSuggestionButton.setDisable(true);
+            contributingMembersLabel.setText(SettingsPresentation.text(languageCode,
+                    "availability.contributingMembers").formatted(suggestions.contributingMemberCount(),
+                    suggestions.contributingMemberCount() + suggestions.membersWithoutAvailability().size()));
+            if (suggestions.membersWithoutAvailability().isEmpty()) {
+                omittedMembersLabel.setText("");
+            } else {
+                String omittedMembers = suggestions.membersWithoutAvailability().stream()
+                        .map(member -> "@" + member.username())
+                        .collect(java.util.stream.Collectors.joining(", "));
+                omittedMembersLabel.setText(SettingsPresentation.text(languageCode,
+                        "availability.omittedMembers").formatted(omittedMembers));
+            }
+
+            if (suggestions.contributingMemberCount() < 2) {
+                showStatus(SettingsPresentation.text(languageCode, "availability.notEnoughContributors"), true);
+            } else if (suggestions.windows().isEmpty()) {
+                showStatus(SettingsPresentation.text(languageCode, "availability.noCommonWindows"), false);
+            } else {
+                showStatus(SettingsPresentation.text(languageCode, "availability.commonWindowsFound")
+                        .formatted(suggestions.windows().size()), false);
+            }
+        } catch (BadRequestException | RuntimeException e) {
+            clearCommonAvailabilityResults();
+            showStatus(SettingsPresentation.text(languageCode, "availability.commonSearchFailed"), true);
+        }
+    }
+
+    @FXML
+    private void handleAddSuggestion() {
+        AvailabilityDraft suggestion = commonWindowsComboBox.getValue();
+        if (suggestion == null) {
+            showStatus(SettingsPresentation.text(languageCode, "availability.chooseSuggestion"), true);
+            return;
+        }
+        AvailabilityDraft selected = new AvailabilityDraft(
+                suggestion.getStart(), suggestion.getEnd(), suggestion.getPriority());
+        slots.add(selected);
+        selectedSlot = selected;
+        refreshCalendar();
+        showStatus(SettingsPresentation.text(languageCode, "availability.suggestionAdded"), false);
+    }
+
+    private void clearCommonAvailabilityResults() {
+        if (commonWindowsComboBox == null) {
+            return;
+        }
+        commonWindowsComboBox.getItems().clear();
+        commonWindowsComboBox.setValue(null);
+        contributingMembersLabel.setText("");
+        omittedMembersLabel.setText("");
+        addSuggestionButton.setDisable(true);
+    }
+
+    private static String formatWindow(AvailabilityDraft draft) {
+        return DISPLAY.format(draft.getStart()) + " – " + DISPLAY.format(draft.getEnd());
     }
 
     @FXML

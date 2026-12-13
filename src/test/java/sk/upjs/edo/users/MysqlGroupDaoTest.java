@@ -40,6 +40,8 @@ class MysqlGroupDaoTest extends MysqlDaoTestSupport {
         assertNull(group.email());
         assertEquals(2, jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM group_members WHERE group_user_id = ?", Integer.class, group.user_id()));
+        assertEquals(List.of(creator, friend), groupDao.findMembersByGroupId(group.user_id()));
+        assertTrue(groupDao.findMembersByGroupId(null).isEmpty());
         assertEquals(List.of(group), groupDao.findGroupsForMember(creator.user_id()));
         assertEquals(List.of(group), groupDao.findGroupsForMember(friend.user_id()));
         assertTrue(groupDao.findGroupsForMember(null).isEmpty());

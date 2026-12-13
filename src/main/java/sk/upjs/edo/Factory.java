@@ -7,6 +7,7 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.support.TransactionTemplate;
+import sk.upjs.edo.availability.GroupAvailabilityService;
 import sk.upjs.edo.availability.MysqlUserAvailabilitySlotDao;
 import sk.upjs.edo.availability.UserAvailabilitySlotDao;
 import sk.upjs.edo.meeting.MeetingDao;
@@ -33,6 +34,7 @@ public enum Factory {
     private MeetingDao meetingDao;
     private ScheduledMeetingDao scheduledMeetingDao;
     private UserAvailabilitySlotDao userAvailabilitySlotDao;
+    private GroupAvailabilityService groupAvailabilityService;
     private PasswordEncoder passwordEncoder;
     private UserAuthenticationService userAuthenticationService;
 
@@ -110,6 +112,13 @@ public enum Factory {
             userAvailabilitySlotDao = new MysqlUserAvailabilitySlotDao(getJdbcOperations());
         }
         return userAvailabilitySlotDao;
+    }
+
+    public GroupAvailabilityService getGroupAvailabilityService() {
+        if (groupAvailabilityService == null) {
+            groupAvailabilityService = new GroupAvailabilityService(getGroupDao(), getUserAvailabilitySlotDao());
+        }
+        return groupAvailabilityService;
     }
 
     public SettingsDao getSettingsDao() {

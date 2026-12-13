@@ -98,6 +98,21 @@ public class MysqlGroupDao implements GroupDao {
         return Collections.unmodifiableList(groups);
     }
 
+    @Override
+    public List<User> findMembersByGroupId(Long groupId) {
+        if (groupId == null) {
+            return List.of();
+        }
+        var members = jdbcOperations.query("""
+                SELECT u.user_id, u.username, u.name, u.email, u.created_at, u.active, u.is_group
+                 FROM group_members gm
+                 JOIN users u ON u.user_id = gm.member_user_id
+                 WHERE gm.group_user_id = ? AND u.is_group = FALSE
+                 ORDER BY u.username
+                """, rowMapper, groupId);
+        return Collections.unmodifiableList(members);
+    }
+
     private User findGroupById(long groupId) {
         return jdbcOperations.queryForObject("""
                 SELECT user_id, username, name, email, created_at, active, is_group

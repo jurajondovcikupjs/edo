@@ -26,6 +26,7 @@ import sk.upjs.edo.meetup.ScheduledMeetingDao;
 import sk.upjs.edo.settings.Settings;
 import sk.upjs.edo.settings.SettingsDao;
 import sk.upjs.edo.settings.SettingsPresentation;
+import sk.upjs.edo.users.GroupDao;
 import sk.upjs.edo.users.User;
 
 import java.io.IOException;
@@ -40,6 +41,7 @@ public class HomeScreenController {
     private static final SettingsDao SETTINGS_DAO = Factory.INSTANCE.getSettingsDao();
     private static final UserAvailabilitySlotDao SLOT_DAO = Factory.INSTANCE.getUserAvailabilitySlotDao();
     private static final ScheduledMeetingDao MEETING_DAO = Factory.INSTANCE.getScheduledMeetingDao();
+    private static final GroupDao GROUP_DAO = Factory.INSTANCE.getGroupDao();
     public Button settingsButton;
 
     @FXML
@@ -79,6 +81,7 @@ public class HomeScreenController {
     private Settings settings;
     private final ArrayList<UserAvailabilitySlot> currentSlots = new ArrayList<>();
     private List<ScheduledMeeting> currentMeetings = List.of();
+    private List<AvailabilityCalendarEvent> currentGroupAvailabilityEvents = List.of();
     private UserAvailabilitySlot selectedSlot;
 
     @FXML
@@ -212,6 +215,7 @@ public class HomeScreenController {
             SettingsPresentation.apply(dialog.getScene(), settings);
             EdoApp.applyWindowIcon(dialog);
             dialog.showAndWait();
+            refreshSlots();
         } catch (IOException | RuntimeException e) {
             LOGGER.log(Level.WARNING, "Could not open friends window", e);
             statusLabel.setText(SettingsPresentation.text(settings.language_id(), "friends.openFailed"));
@@ -255,6 +259,7 @@ public class HomeScreenController {
             settings = null;
             currentSlots.clear();
             currentMeetings = List.of();
+            currentGroupAvailabilityEvents = List.of();
             selectedSlot = null;
         } catch (IOException | RuntimeException e) {
             LOGGER.log(Level.WARNING, "Could not return to login screen", e);
@@ -270,18 +275,47 @@ public class HomeScreenController {
         if (user == null || slotsCalendarGrid == null) {
             return;
         }
+        boolean slotsLoadFailed = false;
+        boolean meetingsLoadFailed = false;
+        boolean groupSlotsLoadFailed = false;
         try {
             List<UserAvailabilitySlot> slotList = SLOT_DAO.findByUserId(user.user_id());
-            currentMeetings = MEETING_DAO.findForUser(user.user_id());
             currentSlots.clear();
             currentSlots.addAll(slotList);
-            refreshSlotsCalendar();
         } catch (Exception e) {
             LOGGER.log(Level.WARNING, "Could not load slots", e);
             currentSlots.clear();
+            slotsLoadFailed = true;
+        }
+        try {
+            List<AvailabilityCalendarEvent> groupEvents = new ArrayList<>();
+            for (User group : GROUP_DAO.findGroupsForMember(user.user_id())) {
+                String label = SettingsPresentation.text(settings.language_id(), "home.groupAvailability")
+                        .formatted(group.name());
+                for (UserAvailabilitySlot slot : SLOT_DAO.findByUserId(group.user_id())) {
+                    groupEvents.add(new AvailabilityCalendarEvent(slot.start_time(), slot.end_time(), label));
+                }
+            }
+            currentGroupAvailabilityEvents = List.copyOf(groupEvents);
+        } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "Could not load group availability", e);
+            currentGroupAvailabilityEvents = List.of();
+            groupSlotsLoadFailed = true;
+        }
+        try {
+            currentMeetings = MEETING_DAO.findForUser(user.user_id());
+        } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "Could not load calendar meetups", e);
             currentMeetings = List.of();
-            refreshSlotsCalendar();
+            meetingsLoadFailed = true;
+        }
+        refreshSlotsCalendar();
+        if (slotsLoadFailed) {
             statusLabel.setText(SettingsPresentation.text(settings.language_id(), "home.slotsLoadFailed"));
+        } else if (meetingsLoadFailed) {
+            statusLabel.setText(SettingsPresentation.text(settings.language_id(), "home.calendarMeetingsLoadFailed"));
+        } else if (groupSlotsLoadFailed) {
+            statusLabel.setText(SettingsPresentation.text(settings.language_id(), "home.groupSlotsLoadFailed"));
         }
     }
 
@@ -290,14 +324,15 @@ public class HomeScreenController {
             selectedSlot = null;
         }
         removeSlotButton.setDisable(selectedSlot == null);
-        List<AvailabilityCalendarEvent> events = currentMeetings.stream()
+        List<AvailabilityCalendarEvent> events = new ArrayList<>(currentGroupAvailabilityEvents);
+        events.addAll(currentMeetings.stream()
                 .filter(meeting -> meeting.status().equals("CONFIRMED")
                         && meeting.end_time().isAfter(java.time.LocalDateTime.now()))
                 .map(meeting -> new AvailabilityCalendarEvent(meeting.start_time(), meeting.end_time(),
                         SettingsPresentation.text(settings.language_id(), "meetups.calendarLabel")
                                 .formatted(meeting.requester_id().equals(user.user_id())
                                         ? meeting.invitee_username() : meeting.requester_username())))
-                .toList();
+                .toList());
         AvailabilityCalendar.render(slotsCalendarGrid, currentSlots, settings.language_id(),
                 SettingsPresentation.text(settings.language_id(), "home.noSlots"), selectedSlot,
                 this::handleAvailabilitySlotClick, events);
