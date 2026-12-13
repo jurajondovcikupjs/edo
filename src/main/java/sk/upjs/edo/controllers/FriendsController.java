@@ -34,6 +34,7 @@ import sk.upjs.edo.users.User;
 import sk.upjs.edo.users.UserDao;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -385,11 +386,17 @@ public class FriendsController {
         if (user == null || availabilityUser == null || availabilityUser.groupAccount()) {
             return;
         }
-        LocalDateTime defaultStart = LocalDateTime.now().withSecond(0).withNano(0).plusHours(1);
+        LocalDateTime defaultStart = selectedAvailabilitySlot == null
+                ? LocalDateTime.now().withSecond(0).withNano(0).plusHours(1)
+                : selectedAvailabilitySlot.start_time();
+        int defaultDurationMinutes = selectedAvailabilitySlot == null
+                ? 60
+                : (int) Duration.between(selectedAvailabilitySlot.start_time(),
+                selectedAvailabilitySlot.end_time()).toMinutes();
         DatePicker datePicker = new DatePicker(defaultStart.toLocalDate());
         TextField startTimeField = new TextField(defaultStart.toLocalTime()
                 .format(DateTimeFormatter.ofPattern("HH:mm")));
-        TextField durationField = new TextField("60");
+        TextField durationField = new TextField(Integer.toString(defaultDurationMinutes));
         VBox content = new VBox(10,
                 new Label(text("meetups.requestHint")),
                 new Label(text("meetups.startDate")), datePicker,
