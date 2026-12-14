@@ -12,6 +12,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.GridPane;
+import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import javafx.stage.WindowEvent;
 import javafx.util.Duration;
@@ -24,6 +25,7 @@ import sk.upjs.edo.availability.AvailabilityCalendarEvent;
 import sk.upjs.edo.availability.AvailabilityDraft;
 import sk.upjs.edo.availability.AvailabilitySlotEditorDialog;
 import sk.upjs.edo.availability.AvailabilitySlotsController;
+import sk.upjs.edo.availability.IcsCalendarExporter;
 import sk.upjs.edo.availability.UserAvailabilitySlot;
 import sk.upjs.edo.availability.UserAvailabilitySlotDao;
 import sk.upjs.edo.meetup.ScheduledMeeting;
@@ -34,11 +36,14 @@ import sk.upjs.edo.settings.SettingsPresentation;
 import sk.upjs.edo.users.GroupDao;
 import sk.upjs.edo.users.User;
 
+import java.io.File;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -88,6 +93,9 @@ public class HomeScreenController {
     @FXML
     private Button removeSlotButton;
 
+    @FXML
+    private Button exportCalendarButton;
+
     private User user;
     private Settings settings;
     private final ArrayList<UserAvailabilitySlot> currentSlots = new ArrayList<>();
@@ -120,6 +128,9 @@ public class HomeScreenController {
         if (removeSlotButton != null) {
             removeSlotButton.getStyleClass().add("secondary");
             removeSlotButton.setDisable(true);
+        }
+        if (exportCalendarButton != null) {
+            exportCalendarButton.getStyleClass().add("secondary");
         }
         if (logoutButton != null) {
             logoutButton.getStyleClass().add("secondary");
@@ -176,6 +187,9 @@ public class HomeScreenController {
         }
         if (removeSlotButton != null) {
             removeSlotButton.setText(SettingsPresentation.text(language, "home.removeSlot"));
+        }
+        if (exportCalendarButton != null) {
+            exportCalendarButton.setText(SettingsPresentation.text(language, "home.exportCalendar"));
         }
         if (friendsButton != null) {
             friendsButton.setText(SettingsPresentation.text(language, "home.friends"));
@@ -370,6 +384,59 @@ public class HomeScreenController {
         AvailabilityCalendar.render(slotsCalendarGrid, currentSlots, settings.language_id(),
                 SettingsPresentation.text(settings.language_id(), "home.noSlots"), selectedSlot,
                 this::handleAvailabilitySlotClick, events);
+    }
+
+    @FXML
+    private void handleExportCalendar() {
+        if (user == null || slotsCalendarGrid == null) {
+            return;
+        }
+
+        List<AvailabilityCalendarEvent> events = new ArrayList<>();
+        currentSlots.stream()
+                .filter(slot -> slot.start_time() != null && slot.end_time() != null
+                        && slot.end_time().isAfter(slot.start_time()))
+                .map(slot -> new AvailabilityCalendarEvent(slot.start_time(), slot.end_time(),
+                        SettingsPresentation.text(settings.language_id(), "home.personalAvailability")
+                                .formatted(slot.priority())))
+                .forEach(events::add);
+        events.addAll(currentGroupAvailabilityEvents);
+        events.addAll(currentMeetings.stream()
+                .filter(meeting -> meeting.status().equals("CONFIRMED")
+                        && meeting.end_time().isAfter(java.time.LocalDateTime.now()))
+                .map(meeting -> new AvailabilityCalendarEvent(meeting.start_time(), meeting.end_time(),
+                        SettingsPresentation.text(settings.language_id(), "meetups.calendarLabel")
+                                .formatted(meeting.requester_id().equals(user.user_id())
+                                        ? meeting.invitee_username() : meeting.requester_username())))
+                .toList());
+
+        if (events.isEmpty()) {
+            statusLabel.setText(SettingsPresentation.text(settings.language_id(), "home.exportCalendarEmpty"));
+            return;
+        }
+
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle(SettingsPresentation.text(settings.language_id(), "home.exportCalendar"));
+        chooser.setInitialFileName("calendar.ics");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("iCalendar (*.ics)", "*.ics"));
+        File file = chooser.showSaveDialog(slotsCalendarGrid.getScene().getWindow());
+        if (file == null) {
+            return;
+        }
+
+        Path destination = Path.of(file.getAbsolutePath());
+        if (!file.getName().toLowerCase(Locale.ROOT).endsWith(".ics")) {
+            destination = Path.of(file.getAbsolutePath() + ".ics");
+        }
+
+        try {
+            IcsCalendarExporter.exportCalendarEvents(events, destination);
+            statusLabel.setText(SettingsPresentation.text(settings.language_id(), "home.exportCalendarSuccess")
+                    .formatted(events.size()));
+        } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "Could not export home calendar", e);
+            statusLabel.setText(SettingsPresentation.text(settings.language_id(), "home.exportCalendarFailed"));
+        }
     }
 
     private void handleAvailabilitySlotClick(UserAvailabilitySlot slot, MouseEvent event) {

@@ -98,6 +98,19 @@ class SettingsPresentationTest {
     }
 
     @Test
+    void translatesHomeCalendarExportForEverySupportedLanguage() {
+        for (String language : new String[]{"sk", "cs", "en", "de"}) {
+            assertTrue(SettingsPresentation.text(language, "home.exportCalendar").length() > 0);
+            assertTrue(SettingsPresentation.text(language, "home.exportCalendarEmpty").length() > 0);
+            assertTrue(SettingsPresentation.text(language, "home.exportCalendarSuccess")
+                    .formatted(3).contains("3"));
+            assertTrue(SettingsPresentation.text(language, "home.exportCalendarFailed").length() > 0);
+            assertTrue(SettingsPresentation.text(language, "home.personalAvailability")
+                    .formatted(3).contains("3"));
+        }
+    }
+
+    @Test
     void translatesFriendAndGroupManagementActionsForEverySupportedLanguage() {
         for (String language : new String[]{"sk", "cs", "en", "de"}) {
             assertTrue(SettingsPresentation.text(language, "friends.removeButton").length() > 0);

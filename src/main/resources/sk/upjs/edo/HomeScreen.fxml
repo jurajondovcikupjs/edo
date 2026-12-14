@@ -65,6 +65,7 @@
                 </Label>
                 <Region HBox.hgrow="ALWAYS" />
                 <Button fx:id="removeSlotButton" onAction="#handleRemoveSelectedSlot" style="-fx-pref-height: 34;" text="Odstrániť slot" />
+                <Button fx:id="exportCalendarButton" onAction="#handleExportCalendar" style="-fx-pref-height: 34;" text="Exportovať kalendár .ics" />
                 <Button fx:id="availabilityButton" onAction="#handleOpenAvailability" style="-fx-pref-height: 34;" text="Dostupnosť" />
             </HBox>
             <ScrollPane fx:id="slotsCalendarScroll" fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
