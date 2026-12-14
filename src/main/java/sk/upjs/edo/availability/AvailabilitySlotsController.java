@@ -60,6 +60,9 @@ public class AvailabilitySlotsController {
     private Button importButton;
 
     @FXML
+    private Button exportButton;
+
+    @FXML
     private DatePicker windowStartPicker;
 
     @FXML
@@ -150,6 +153,7 @@ public class AvailabilitySlotsController {
     @FXML
     public void initialize() {
         importButton.getStyleClass().add("primary");
+        exportButton.getStyleClass().add("secondary");
         confirmButton.getStyleClass().add("primary");
         statusLabel.getStyleClass().add("status-label");
         addSlotButton.getStyleClass().add("secondary");
@@ -236,6 +240,7 @@ public class AvailabilitySlotsController {
                 : SettingsPresentation.text(languageCode, "availability.title"));
         hintLabel.setText(SettingsPresentation.text(languageCode, "availability.hint"));
         importButton.setText(SettingsPresentation.text(languageCode, "availability.import"));
+        exportButton.setText(SettingsPresentation.text(languageCode, "availability.export"));
         addSlotButton.setText(SettingsPresentation.text(languageCode, "availability.add"));
         editSlotButton.setText(SettingsPresentation.text(languageCode, "availability.edit"));
         removeSlotButton.setText(SettingsPresentation.text(languageCode, "availability.remove"));
@@ -289,6 +294,35 @@ public class AvailabilitySlotsController {
 
         importedIcsFile = Path.of(file.getAbsolutePath());
         refreshImportedSlots();
+    }
+
+    @FXML
+    private void handleExportIcs() {
+        if (slots.isEmpty()) {
+            showStatus(SettingsPresentation.text(languageCode, "availability.noSlots"), true);
+            return;
+        }
+
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle(SettingsPresentation.text(languageCode, "availability.export"));
+        chooser.setInitialFileName("availability.ics");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("iCalendar (*.ics)", "*.ics"));
+        File file = chooser.showSaveDialog(calendarScroll.getScene().getWindow());
+        if (file == null) {
+            return;
+        }
+
+        Path destination = Path.of(file.getAbsolutePath());
+        if (!file.getName().toLowerCase(Locale.ROOT).endsWith(".ics")) {
+            destination = Path.of(file.getAbsolutePath() + ".ics");
+        }
+
+        try {
+            IcsCalendarExporter.export(new ArrayList<>(slots), destination);
+            showStatus(SettingsPresentation.text(languageCode, "availability.exported").formatted(slots.size()), false);
+        } catch (Exception e) {
+            showStatus(SettingsPresentation.text(languageCode, "availability.exportFailed") + ": " + safeMessage(e), true);
+        }
     }
 
     private void refreshImportedSlots() {

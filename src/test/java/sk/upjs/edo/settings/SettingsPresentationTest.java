@@ -27,6 +27,10 @@ class SettingsPresentationTest {
         assertEquals("Dostupnost", SettingsPresentation.text("cs", "availability.title"));
         assertEquals("Importovať .ics", SettingsPresentation.text("sk", "availability.import"));
         assertEquals("Importovat .ics", SettingsPresentation.text("cs", "availability.import"));
+        assertEquals("Exportovať .ics", SettingsPresentation.text("sk", "availability.export"));
+        assertEquals("Export .ics", SettingsPresentation.text("en", "availability.export"));
+        assertEquals(".ics exportieren", SettingsPresentation.text("de", "availability.export"));
+        assertEquals("Exportovat .ics", SettingsPresentation.text("cs", "availability.export"));
         assertEquals("Sign in", SettingsPresentation.text("en", "login.tab"));
         assertEquals("Přihlášení", SettingsPresentation.text("cs", "login.tab"));
         assertEquals("All fields are required.", SettingsPresentation.text("en", "register.requiredFields"));

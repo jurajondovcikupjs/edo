@@ -31,6 +31,7 @@
         <DatePicker fx:id="windowEndPicker" />
         <Region HBox.hgrow="ALWAYS" />
         <Button fx:id="importButton" onAction="#handleImportIcs" text="Importovať .ics" />
+        <Button fx:id="exportButton" onAction="#handleExportIcs" text="Exportovať .ics" />
     </HBox>
 
     <VBox fx:id="groupAvailabilityPanel" managed="false" spacing="6.0" visible="false">
