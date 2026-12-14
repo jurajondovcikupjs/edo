@@ -137,7 +137,7 @@ public class MysqlGroupDao implements GroupDao {
             throws BadRequestException, NotFoundException {
         validateManagementIds(groupId, actingMemberId, memberId);
         return executeTransaction(() -> {
-            Long creatorId = requireGroupCreator(groupId);
+            Long creatorId = findGroupCreator(groupId);
             requireActivePerson(actingMemberId);
             requireManagementAccess(groupId, actingMemberId, creatorId);
             requireActivePerson(memberId);
@@ -162,8 +162,11 @@ public class MysqlGroupDao implements GroupDao {
     public boolean removeMember(Long groupId, Long actingMemberId, Long memberId)
             throws BadRequestException, NotFoundException {
         validateManagementIds(groupId, actingMemberId, memberId);
+        if (!actingMemberId.equals(memberId)) {
+            throw new BadRequestException("Group members can only remove themselves");
+        }
         return executeTransaction(() -> {
-            Long creatorId = requireGroupCreator(groupId);
+            Long creatorId = findGroupCreator(groupId);
             requireActivePerson(actingMemberId);
             requireManagementAccess(groupId, actingMemberId, creatorId);
             int deleted = jdbcOperations.update(
@@ -216,6 +219,14 @@ public class MysqlGroupDao implements GroupDao {
     }
 
     private Long requireGroupCreator(long groupId) throws NotFoundException {
+        Long creatorId = findGroupCreator(groupId);
+        if (creatorId == null) {
+            throw new NotFoundException("Group creator is not assigned");
+        }
+        return creatorId;
+    }
+
+    private Long findGroupCreator(long groupId) throws NotFoundException {
         List<Long> creatorIds = jdbcOperations.query("""
                 SELECT group_creator_id
                  FROM users
@@ -226,9 +237,6 @@ public class MysqlGroupDao implements GroupDao {
         }, groupId);
         if (creatorIds.isEmpty()) {
             throw new NotFoundException("Group with user_id %d not found".formatted(groupId));
-        }
-        if (creatorIds.get(0) == null) {
-            throw new NotFoundException("Group creator is not assigned");
         }
         return creatorIds.get(0);
     }

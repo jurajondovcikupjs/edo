@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<Button minHeight="34.0" minWidth="34.0" prefHeight="34.0" prefWidth="34.0"
+        xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1">
+    <graphic>
+        <FontIcon fx:id="icon" iconLiteral="fas-user-plus" iconSize="16" />
+    </graphic>
+</Button>

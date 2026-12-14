@@ -11,6 +11,7 @@
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
 
 <GridPane prefHeight="700.0" prefWidth="1100.0" minHeight="600.0" minWidth="900.0"
           xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1"
@@ -33,7 +34,11 @@
             <Region HBox.hgrow="ALWAYS" />
         </HBox>
         <Label fx:id="usernameLabel" />
-        <Button fx:id="createGroupButton" onAction="#handleCreateGroup" />
+        <Button fx:id="createGroupButton" onAction="#handleCreateGroup">
+            <graphic>
+                <FontIcon iconLiteral="fas-users" iconSize="16" />
+            </graphic>
+        </Button>
         <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
             <content>
                 <VBox spacing="16.0">

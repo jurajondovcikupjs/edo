@@ -68,17 +68,32 @@ class DatabaseMigrationTest extends MysqlDaoTestSupport {
                 Math.min(firstUserId, secondUserId), Math.max(firstUserId, secondUserId));
 
         applyMigration("upgrade_group_scheduling.sql");
+        applyMigration("upgrade_group_creator.sql");
 
         assertFalse(migrationJdbcTemplate.queryForObject(
                 "SELECT is_group FROM users WHERE user_id = ?", Boolean.class, firstUserId));
         migrationJdbcTemplate.update("""
-                INSERT INTO users (username, name, email, password_hash, active, is_group)
-                VALUES ('legacy_group', 'Legacy Group', NULL, NULL, TRUE, TRUE)
-                """);
+                INSERT INTO users (username, name, email, password_hash, active, is_group, group_creator_id)
+                VALUES ('legacy_group', 'Legacy Group', NULL, NULL, TRUE, TRUE, ?)
+                """, firstUserId);
         long groupId = migrationJdbcTemplate.queryForObject(
                 "SELECT user_id FROM users WHERE username = 'legacy_group'", Long.class);
         migrationJdbcTemplate.update("INSERT INTO group_members (group_user_id, member_user_id) VALUES (?, ?)",
-                groupId, firstUserId);
+                groupId, secondUserId);
+        assertEquals(firstUserId, migrationJdbcTemplate.queryForObject(
+                "SELECT group_creator_id FROM users WHERE user_id = ?", Long.class, groupId));
+        assertEquals(1, migrationJdbcTemplate.queryForObject("""
+                SELECT COUNT(*) FROM users u
+                 LEFT JOIN group_members gm ON gm.group_user_id = u.user_id
+                 WHERE (gm.member_user_id = ? OR u.group_creator_id = ?)
+                   AND u.active = TRUE AND u.is_group = TRUE
+                """, Integer.class, firstUserId, firstUserId));
+        assertEquals(1, migrationJdbcTemplate.queryForObject("""
+                SELECT COUNT(*) FROM users u
+                 LEFT JOIN group_members gm ON gm.group_user_id = u.user_id
+                 WHERE (gm.member_user_id = ? OR u.group_creator_id = ?)
+                   AND u.active = TRUE AND u.is_group = TRUE
+                """, Integer.class, secondUserId, secondUserId));
 
         applyMigration("upgrade_scheduled_meetups.sql");
 

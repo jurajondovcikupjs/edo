@@ -62,7 +62,7 @@ class MysqlGroupDaoTest extends MysqlDaoTestSupport {
     }
 
     @Test
-    void groupMembersCanManageTheirOwnFriendsAndRemovingTheFinalMemberDeletesGroupData() throws Exception {
+    void groupMembersCanAddTheirOwnFriendsAndOnlyRemoveThemselves() throws Exception {
         User creator = authenticationService.register("Creator", "creator", "creator@example.com", "12345678");
         User member = authenticationService.register("Member", "member", "member@example.com", "12345678");
         User memberFriend = authenticationService.register(
@@ -84,11 +84,14 @@ class MysqlGroupDaoTest extends MysqlDaoTestSupport {
                 VALUES (?, ?, ?, ?, 3, 'manual')
                 """, group.user_id(), meetingId, start, start.plusHours(1));
 
-        assertTrue(groupDao.removeMember(group.user_id(), member.user_id(), creator.user_id()));
+        assertThrows(BadRequestException.class,
+                () -> groupDao.removeMember(group.user_id(), member.user_id(), creator.user_id()));
+        assertTrue(groupDao.removeMember(group.user_id(), member.user_id(), member.user_id()));
         assertEquals(creator.user_id(), groupDao.findCreatorId(group.user_id()));
         assertTrue(groupDao.findGroupsForMember(creator.user_id()).contains(group));
-        assertTrue(groupDao.removeMember(group.user_id(), member.user_id(), memberFriend.user_id()));
-        assertTrue(groupDao.removeMember(group.user_id(), member.user_id(), member.user_id()));
+        assertTrue(groupDao.removeMember(group.user_id(), memberFriend.user_id(), memberFriend.user_id()));
+        assertEquals(List.of(creator), groupDao.findMembersByGroupId(group.user_id()));
+        assertTrue(groupDao.removeMember(group.user_id(), creator.user_id(), creator.user_id()));
 
         assertEquals(0, jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM users WHERE user_id = ? AND is_group = TRUE", Integer.class, group.user_id()));
@@ -98,6 +101,20 @@ class MysqlGroupDaoTest extends MysqlDaoTestSupport {
                 "SELECT COUNT(*) FROM meetings WHERE meeting_id = ?", Integer.class, meetingId));
         assertEquals(0, jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM user_availability_slots WHERE user_id = ?", Integer.class, group.user_id()));
+    }
+
+    @Test
+    void removesMembersFromLegacyGroupsWithoutAssignedCreator() throws Exception {
+        User creator = authenticationService.register("Creator", "creator", "creator@example.com", "12345678");
+        User member = authenticationService.register("Member", "member", "member@example.com", "12345678");
+        friendDao.addFriend(creator.user_id(), member.user_id());
+        User group = groupDao.createGroup("Hiking Group", "hiking_group", creator.user_id(), List.of(member.user_id()));
+        jdbcTemplate.update("UPDATE users SET group_creator_id = NULL WHERE user_id = ?", group.user_id());
+
+        assertTrue(groupDao.removeMember(group.user_id(), creator.user_id(), creator.user_id()));
+        assertTrue(groupDao.removeMember(group.user_id(), member.user_id(), member.user_id()));
+        assertEquals(0, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM users WHERE user_id = ? AND is_group = TRUE", Integer.class, group.user_id()));
     }
 
     @Test

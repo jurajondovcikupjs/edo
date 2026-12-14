@@ -13,6 +13,7 @@ import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -20,6 +21,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.fxml.FXMLLoader;
 import javafx.stage.Stage;
+import org.kordamp.ikonli.javafx.FontIcon;
 import sk.upjs.edo.EdoApp;
 import sk.upjs.edo.Factory;
 import sk.upjs.edo.availability.AvailabilityCalendar;
@@ -140,7 +142,7 @@ public class FriendsController {
         searchButton.setText(text("friends.searchButton"));
         friendsHeadingLabel.setText(text("friends.listHeading"));
         resultsHeadingLabel.setText(text("friends.resultsHeading"));
-        createGroupButton.setText(text("groups.createButton"));
+        configureIconButton(createGroupButton, text("groups.createButton"));
         groupsHeadingLabel.setText(text("groups.heading"));
         searchHintLabel.setText(text("friends.searchHint"));
         backToSearchButton.setText(text("friends.backToSearch"));
@@ -189,7 +191,7 @@ public class FriendsController {
         Label identity = new Label("@" + match.username() + " · " + match.name() + groupTag);
         identity.setWrapText(true);
         HBox.setHgrow(identity, Priority.ALWAYS);
-        Button addButton = new Button(text("friends.addButton"));
+        Button addButton = createIconButton("fas-user-plus", text("friends.addButton"));
         addButton.setOnAction(event -> addFriend(match));
         row.getChildren().addAll(identity, addButton);
         searchResultsContainer.getChildren().add(row);
@@ -308,13 +310,13 @@ public class FriendsController {
                 HBox.setHgrow(identity, Priority.ALWAYS);
                 row.getChildren().add(identity);
                 makeSelectable(row, group);
-                Button scheduleButton = new Button(text("groups.scheduleButton"));
+                Button scheduleButton = createIconButton("fas-calendar-plus", text("groups.scheduleButton"));
                 scheduleButton.setOnAction(event -> scheduleForGroup(group));
-                Button manageMembersButton = new Button(text("groups.manageMembers"));
+                Button manageMembersButton = createIconButton("fas-users", text("groups.manageMembers"));
                 manageMembersButton.setOnAction(event -> manageGroupMembers(group));
                 row.getChildren().addAll(scheduleButton, manageMembersButton);
                 if (user.user_id().equals(groupDao.findCreatorId(group.user_id()))) {
-                    Button deleteGroupButton = new Button(text("groups.deleteButton"));
+                    Button deleteGroupButton = createIconButton("fas-trash", text("groups.deleteButton"));
                     deleteGroupButton.setOnAction(event -> deleteGroup(group));
                     row.getChildren().add(deleteGroupButton);
                 }
@@ -335,14 +337,14 @@ public class FriendsController {
         row.setStyle("-fx-alignment: center-left; -fx-padding: 6 0 6 0;");
         HBox.setHgrow(identity, Priority.ALWAYS);
         makeSelectable(row, selectableUser);
-        Button removeButton = new Button(text("friends.removeButton"));
+        Button removeButton = createIconButton("fas-user-minus", text("friends.removeButton"));
         removeButton.setOnAction(event -> removeFriend(selectableUser));
         row.getChildren().add(removeButton);
         return row;
     }
 
     private void removeFriend(User friend) {
-        String username = "@" + friend.username();
+        String username = friend.username();
         if (!confirmAction(text("friends.removeTitle"),
                 text("friends.removeConfirm").formatted(username), text("friends.removeButton"))) {
             return;
@@ -395,9 +397,12 @@ public class FriendsController {
                 Label identity = new Label("@" + member.username() + " · " + member.name());
                 identity.setWrapText(true);
                 HBox.setHgrow(identity, Priority.ALWAYS);
-                Button removeButton = new Button(text("groups.removeMember"));
-                removeButton.setOnAction(event -> removeGroupMember(group, member, membersList, friendsList, dialog));
-                row.getChildren().addAll(identity, removeButton);
+                row.getChildren().add(identity);
+                if (member.user_id().equals(user.user_id())) {
+                    Button removeButton = createIconButton("fas-user-minus", text("groups.removeMember"));
+                    removeButton.setOnAction(event -> removeGroupMember(group, member, membersList, friendsList, dialog));
+                    row.getChildren().add(removeButton);
+                }
                 membersList.getChildren().add(row);
             });
 
@@ -416,7 +421,7 @@ public class FriendsController {
                     Label identity = new Label("@" + friend.username() + " · " + friend.name());
                     identity.setWrapText(true);
                     HBox.setHgrow(identity, Priority.ALWAYS);
-                    Button addButton = new Button(text("groups.addMember"));
+                    Button addButton = createIconButton("fas-user-plus", text("groups.addMember"));
                     addButton.setOnAction(event -> addGroupMember(group, friend, membersList, friendsList, dialog));
                     row.getChildren().addAll(identity, addButton);
                     friendsList.getChildren().add(row);
@@ -443,7 +448,7 @@ public class FriendsController {
 
     private void removeGroupMember(User group, User member, VBox membersList, VBox friendsList,
                                    Dialog<ButtonType> dialog) {
-        String username = "@" + member.username();
+        String username = member.username();
         if (!confirmAction(text("groups.manageMembers"),
                 text("groups.removeMemberConfirm").formatted(username), text("groups.removeMember"))) {
             return;
@@ -455,7 +460,7 @@ public class FriendsController {
                 return;
             }
             loadGroups();
-            if (groupDao.findCreatorId(group.user_id()) == null) {
+            if (groupDao.findMembersByGroupId(group.user_id()).isEmpty()) {
                 statusLabel.setText(text("groups.deleted"));
                 dialog.close();
                 return;
@@ -651,5 +656,24 @@ public class FriendsController {
 
     private String text(String key) {
         return SettingsPresentation.text(languageCode, key);
+    }
+
+    private Button createIconButton(String iconLiteral, String label) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/sk/upjs/edo/FriendsActionButton.fxml"));
+            Button button = loader.load();
+            FontIcon icon = (FontIcon) loader.getNamespace().get("icon");
+            icon.setIconLiteral(iconLiteral);
+            configureIconButton(button, label);
+            return button;
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not load friend action button", e);
+        }
+    }
+
+    private void configureIconButton(Button button, String label) {
+        button.setText("");
+        button.setAccessibleText(label);
+        button.setTooltip(new Tooltip(label));
     }
 }
